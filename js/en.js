@@ -1420,7 +1420,7 @@ window.AS.EN = {
   "Accesible para todos": "Accessible to everyone",
   "Si tienes dislexia, disgrafía, una lesión en la mano o simplemente te cuesta escribir, Caligrabot te da páginas legibles con tu propia letra sin forzar la muñeca.": "If you have dyslexia, dysgraphia, a hand injury or simply find writing hard, Caligrabot gives you readable pages in your own handwriting without straining your wrist.",
   "Tu letra, para siempre": "Your handwriting, forever",
-  "Escanea tus apuntes, escribe en tu móvil o rellena la plantilla una sola vez. Tu caligrafía quedará guardada en tu cuenta para generar todos los documentos manuscritos que necesites desde cualquier lugar.": "Scan your notes, write on your phone or fill in the template just once. Your handwriting stays saved on your device, so you can generate all the handwritten documents you need, and you can export it to use it anywhere else.",
+  "Escanea tus apuntes, escribe en tu móvil o rellena la plantilla una sola vez. Tu caligrafía queda guardada en este navegador para generar todos los documentos manuscritos que necesites. Para usarla en otro dispositivo, expórtala y ábrela allí.": "Scan your notes, write on your phone or fill in the template just once. Your handwriting is saved in this browser, ready to create all the handwritten documents you need. To use it on another device, export it and open it there.",
   "Características profesionales": "Professional features",
   "Todo lo que necesitas para crear documentos manuscritos realistas.": "Everything you need to create realistic handwritten documents.",
   "Reconocimiento de letras": "Letter recognition",
