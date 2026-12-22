@@ -1,10 +1,10 @@
-// Caligrabot · motor: combina lo que leyó cada modelo usando la tinta como árbitro.
+// Caligrabot · engine: combines what each model read, using the ink as the referee.
 import { letrasDe, repartir } from './alinear.mjs';
 
 const limpiar = (t) => (t || '').normalize('NFC').replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
 const palabras = (t) => limpiar(t).split(' ').filter(Boolean);
 
-/* diferencias palabra a palabra entre dos lecturas: [{a0,a1,b0,b1}] */
+/* word-by-word differences between two readings: [{a0,a1,b0,b1}] */
 function diferencias(a, b) {
   const n = a.length, m = b.length, D = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) D[i][j] = a[i] === b[j] ? D[i + 1][j + 1] + 1 : Math.max(D[i + 1][j], D[i][j + 1]);
@@ -18,19 +18,19 @@ function diferencias(a, b) {
   }
   return out;
 }
-/* cuánto encaja un texto con la tinta. Cada letra bien explicada «ahorra»; las inventadas cuestan */
+/* how well a text fits the ink. Each well-explained letter "saves"; invented ones cost */
 export const encaje = (P, texto, emis, ahorro = 0.6) => {
   const L = letrasDe(texto);
   return L.length ? repartir(P, L, emis).coste - ahorro * L.length : P.tam.reduce((a, t) => a + 0.8 + Math.min(5, 1.6 * t), 0);
 };
-/* textos: lecturas de los modelos, la más fiable primero. Parte de esa y solo cambia una diferencia
-   si la tinta lo deja claro (margen) */
+/* textos: the models' readings, most reliable first. It starts from that one and only changes a difference
+   if the ink makes it clear (margen) */
 const MARGEN = 2;
 export function combinar(P, textos, emis, margen = MARGEN) {
   const ts = [...new Set(textos.map(limpiar).filter(Boolean))];
   if (!ts.length) return { texto: '', acuerdo: 0 };
   const con = ts.map((t) => ({ t, c: encaje(P, t, emis) }));
-  // si la primera es un disparate para esa tinta (bucle, renglón equivocado), empieza por otra
+  // if the first one is nonsense for that ink (loop, wrong line), it starts from another
   con.sort((a, b) => (a.c - b.c > 25 ? 1 : b.c - a.c > 25 ? -1 : 0));
   let w = palabras(con[0].t), c = con[0].c;
   for (const o of con.slice(1)) {
@@ -44,8 +44,8 @@ export function combinar(P, textos, emis, margen = MARGEN) {
   return { texto: w.join(' '), coste: c };
 }
 
-/* Proceso completo tras la lectura. renglones = [{ P, textos:[...] }].
-   Alterna: elegir la mejor lectura según la tinta ↔ aprender la letra y repartir los trazos. */
+/* Full process after reading. renglones = [{ P, textos:[...] }].
+   It alternates: choose the best reading according to the ink ↔ learn the handwriting and share out the strokes. */
 export async function procesar(renglones, { vueltas = 6, avisar = () => {}, respiro = async () => {} } = {}) {
   const { aprender, emisGeo, emisRed } = await import('./alinear.mjs');
   const vivos = renglones.filter((r) => r.P.N && r.textos.some((t) => limpiar(t)));
@@ -70,7 +70,7 @@ export async function procesar(renglones, { vueltas = 6, avisar = () => {}, resp
   }
   return { lineas: vivos, idx: mod?.idx, clases: mod?.clases || [] };
 }
-/* confianza de una letra: qué probabilidad le da la red que no la ha visto, y qué otra letra podría ser */
+/* confidence in a letter: the probability given by the network that hasn't seen it, and which other letter it could be */
 function puntuar(l, s, idx) {
   const y = idx.get(s.ch), o = s.k * l.K;
   s.conf = y ? l.probs[o + y] : 0;

@@ -1,79 +1,90 @@
 # Caligrabot
 
-Convierte tu letra en una letra digital y escribe apuntes con ella. Funciona en tu propio ordenador, desde el navegador, y también puedes abrirlo desde el móvil.
+Turn your handwriting into a digital one and write notes with it. It runs on your own computer, in the browser, and you can also open it from your phone.
 
-1. **Captura tu letra:** con fotos de tus apuntes, con una plantilla impresa o dibujando en la pantalla.
-2. **Escribe tu texto:** papel, boli, tachones, márgenes irregulares, dibujos propios, y ejercicios de matemáticas y física resueltos paso a paso.
-3. **Descarga:** PDF, PNG, SVG para plotter, G-code o un archivo para que una impresora Bambu Lab escriba la hoja con un boli de verdad.
+The page is available in **English and Spanish**: it follows your browser's language, and the button at the top switches between them.
 
-## Ponerlo en marcha
+1. **Capture your handwriting:** from photos of your notes, with a printed template or by drawing on the screen.
+2. **Type your text:** paper, pen, cross-outs, uneven margins, your own doodles, and math and physics exercises solved step by step.
+3. **Download:** PDF, PNG, SVG for plotters, G-code, or a file that makes a Bambu Lab printer write the page with a real pen.
 
-Necesitas [Node.js](https://nodejs.org) 22 o posterior. No hay que instalar nada más del proyecto.
+## Getting started
+
+You need [Node.js](https://nodejs.org) 22 or later. The project has nothing else to install.
 
 ```
 node server.mjs
 ```
 
-Abre <http://localhost:8767>. En Windows también vale con hacer doble clic en `Abrir Caligrabot.bat`. En la ventana sale la dirección para entrar desde el móvil, si está en la misma wifi.
+Open <http://localhost:8767>. On Windows you can also double-click `Start Caligrabot.bat`. The window shows the address to use from your phone, if it is on the same Wi-Fi.
 
-## Elegir la IA que lee tu letra
+## Choosing the AI that reads your handwriting
 
-Solo hace falta para el escaneo automático de apuntes. Dibujar la letra o usar la plantilla funciona sin ninguna IA.
+It is only needed for scanning notes automatically. Drawing your letters or using the template works without any AI.
 
-En el paso 1, entra en **Escanear apuntes** y pulsa **Elegir la IA que lee mi letra**. Puedes usar una o varias; si marcas varias, se comparan sus lecturas.
+In step 1, open **Scan notes** and press **Choose the AI that reads my handwriting**. You can use one or several; if you select several, their readings are compared.
 
-| IA | Qué necesitas | Coste | ¿Salen las fotos del PC? |
+| AI | What you need | Cost | Do the photos leave your PC? |
 |---|---|---|---|
-| Ollama (la de serie) | [Ollama](https://ollama.com) y un modelo que vea imágenes | Gratis | No |
-| Claude | Una clave de [platform.claude.com](https://platform.claude.com) | Por uso | Sí, los renglones |
-| ChatGPT (OpenAI) | Una clave de [platform.openai.com](https://platform.openai.com) | Por uso | Sí, los renglones |
-| Codex | Codex instalado y `codex login` | Tu cuota de Codex | Sí, los renglones |
-| Otro servicio | Dirección compatible con OpenAI (LM Studio, OpenRouter, vLLM…) | Según cuál | Según cuál |
+| Ollama (default) | [Ollama](https://ollama.com) and a model that can see images | Free | No |
+| Claude | A key from [platform.claude.com](https://platform.claude.com) | Per use | Yes, the lines |
+| ChatGPT (OpenAI) | A key from [platform.openai.com](https://platform.openai.com) | Per use | Yes, the lines |
+| Codex | Codex installed and `codex login` | Your Codex allowance | Yes, the lines |
+| Another service | An OpenAI-compatible address (LM Studio, OpenRouter, vLLM…) | Depends | Depends |
 
-Para la lectura local de serie:
+For the default local reading:
 
 ```
 ollama pull qwen3-vl:8b-instruct
 ollama pull gemma4:12b
 ```
 
-Con el primero basta; el segundo sirve para contrastar.
+The first one is enough; the second is used to cross-check.
 
-## Privacidad
+## Privacy
 
-- Tu letra se guarda en tu navegador, y las fotos se borran del PC en cuanto termina la lectura.
-- Las claves se guardan sin cifrar en `ajustes-ia.json`, en tu PC. Solo se pueden poner o cambiar desde ese mismo PC, y nunca se devuelven a la página. Si lo prefieres, usa las variables `ANTHROPIC_API_KEY` y `OPENAI_API_KEY`.
-- `.gitignore` deja fuera tu letra, tus escaneos y tus claves.
-- La página carga las tipografías de Google Fonts y, para abrir PDF, pdf.js desde cdnjs.
-- **Cualquiera de tu red puede abrir la web y lanzar un escaneo**, que gastaría de tu cuenta si has elegido una IA de pago. Para que solo entre tu PC, arranca con `HOST=127.0.0.1`. No la publiques en internet tal cual: no tiene usuarios ni contraseñas.
+- Your handwriting is saved in your browser, and the photos are deleted from the PC as soon as the reading finishes.
+- Keys are saved unencrypted in `ajustes-ia.json`, on your PC. They can only be entered or changed from that same PC, and they are never sent back to the page. If you prefer, use the `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` variables.
+- `.gitignore` keeps out your handwriting, your scans and your keys.
+- The page loads its typefaces from Google Fonts and, to open PDFs, pdf.js from cdnjs.
+- **Anyone on your network can open the page and start a scan**, which would be charged to your account if you chose a paid AI. To let only your PC in, start it with `HOST=127.0.0.1`. Don't put it on the internet as it is: it has no users or passwords.
 
-## Opciones
+## Options
 
-| Variable | Por defecto | Para qué |
+| Variable | Default | What for |
 |---|---|---|
-| `PORT` | `8767` | Puerto |
-| `HOST` | `0.0.0.0` | `127.0.0.1` para que solo entre tu PC |
-| `OLLAMA_URL` | `http://127.0.0.1:11434` | Dónde está Ollama |
-| `CALIGRABOT_MODELOS` | `qwen3-vl:8b-instruct,gemma4:12b` | Modelos locales de serie |
+| `PORT` | `8767` | Port |
+| `HOST` | `0.0.0.0` | `127.0.0.1` to let only your PC in |
+| `OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama is |
+| `CALIGRABOT_MODELOS` | `qwen3-vl:8b-instruct,gemma4:12b` | Default local models |
 
-## Impresora 3D
+## 3D printer
 
-La salida para impresoras Bambu Lab es **experimental**. Prueba siempre primero el ensayo sin boli y no dejes la impresora sola. Úsala bajo tu responsabilidad.
+The output for Bambu Lab printers is **experimental**. Always do the dry run without a pen first, and don't leave the printer alone. Use it at your own risk.
 
-| Impresoras | Estado |
+| Printers | Status |
 |---|---|
-| P2S | Ensayo sin boli hecho en una de verdad. Con boli, todavía no |
-| P1P, P1S, X1, X1 Carbon, X1E, X2D, A1, A1 mini | Solo simulación, con las medidas publicadas de los soportes |
-| A2L, H2S, H2D, H2D Pro, H2C, H3C, P3C | Solo simulación. Tienes que medir dónde queda el boli en tu soporte |
+| P2S | Dry run without a pen done on a real one. With a pen, not yet |
+| P1P, P1S, X1, X1 Carbon, X1E, X2D, A1, A1 mini | Simulation only, using the holders' published measurements |
+| A2L, H2S, H2D, H2D Pro, H2C, H3C, P3C | Simulation only. You have to measure where the pen sits in your holder |
 
-Las que más dudas dejan son la H2C, la H3C y la P3C: recogen la boquilla de un cambiador al empezar y eso no se puede comprobar en una simulación. Para las series H2 y H3, la A2L y la P3C todavía no conocemos un soporte comprobado para un Bic Cristal.
+The least certain ones are the H2C, H3C and P3C: they pick up the nozzle from a changer at the start, and that can't be checked in a simulation. For the H2 and H3 series, the A2L and the P3C we don't know of a tested holder for a Bic Cristal yet.
 
-En la A1 mini solo cabe el A5. Si pruebas una impresora de la lista, cuenta cómo ha ido en un *issue*.
+Only A5 fits on the A1 mini. If you try one of the printers on the list, please open an issue and say how it went.
 
-Los soportes son de otras personas y se descargan de MakerWorld; la página enlaza el de cada impresora y explica cómo usar un Bic Cristal. La carpeta `js/bambu` contiene los perfiles que genera Bambu Studio, con las temperaturas a 0.
+The holders are made by other people and are downloaded from MakerWorld; the page links to the one for each printer and explains how to use a Bic Cristal. The `js/bambu` folder contains the profiles generated by Bambu Studio, with the temperatures set to 0.
 
-La idea de escribir con una Bambu Lab y el formato del archivo se apoyan en [p1s-pen-plotter](https://github.com/gtls64/p1s-pen-plotter), de gtls64 (licencia MIT). Este proyecto no tiene relación con Bambu Lab.
+## Working on the code
 
-## Licencia
+There is no build step and there are no dependencies. The project was first written in Spanish, so file names, variables and the texts in the code are in Spanish, while the comments are in English. Each Spanish text is the key to its translation in `js/en.js`; if you add or change a text, add its English there. To add another language, start with `js/idioma.js`.
 
-[MIT](LICENSE): puedes usarlo, cambiarlo y compartirlo. Las propuestas de cambio son bienvenidas.
+## Credits
+
+- Made with Claude Opus 5.5 and Claude Opus 5.6, by Anthropic, using Claude Code.
+- The idea of writing with a Bambu Lab printer and the file format build on [p1s-pen-plotter](https://github.com/gtls64/p1s-pen-plotter) by gtls64 (MIT license).
+
+This project is not affiliated with Bambu Lab or Anthropic.
+
+## License
+
+[MIT](LICENSE): you can use it, change it and share it. Pull requests are welcome.

@@ -1,5 +1,5 @@
-// Caligrabot · conversación con Ollama a prueba de fallos: reintenta, lo arranca si está cerrado
-// y, si falta memoria de gráfica, pasa parte del modelo (o todo) al procesador. Más lento, pero acaba.
+// Caligrabot · fail-safe conversation with Ollama: it retries, starts it if it is closed
+// and, if there isn't enough graphics memory, moves part of the model (or all of it) to the processor. Slower, but it finishes.
 import { spawn } from 'node:child_process';
 
 export const OLLAMA = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
@@ -24,7 +24,7 @@ export async function pedirOllama(ruta, body, ms) {
 }
 
 let ultimo = 0;
-/* si Ollama está cerrado en este PC, lo abre (como mucho una vez por minuto) */
+/* if Ollama is closed on this PC, opens it (at most once a minute) */
 export function abrirOllama() {
   if (process.env.OLLAMA_URL || Date.now() - ultimo < 60000) return;
   ultimo = Date.now();
@@ -34,9 +34,9 @@ export async function soltarModelos() {
   try { const { models = [] } = await pedirOllama('/api/ps', null, 5000); for (const m of models) await pedirOllama('/api/generate', { model: m.name, keep_alive: 0 }, 15000).catch(() => {}); } catch {}
 }
 
-/* Una pregunta con imagen. Devuelve el texto del campo pedido, o null si el modelo no da nada válido.
-   Los problemas del PC (cerrado, sin memoria) no se rinden aquí: lanzan un error y decide el trabajo. */
-const capas = new Map(); // modelo → capas en la gráfica cuando no cabe entero
+/* One question with an image. Returns the text of the requested field, or null if the model gives nothing valid.
+   PC problems (closed, out of memory) don't give up here: they throw an error and the job decides. */
+const capas = new Map(); // model → layers on the graphics card when it doesn't fit whole
 export async function preguntar(modelo, prompt, imagen, { max = 140, tokens = 260 } = {}) {
   const format = { type: 'object', properties: { texto: { type: 'string', maxLength: max } }, required: ['texto'] };
   for (let intento = 0; intento < 3; intento++) {
@@ -48,7 +48,7 @@ export async function preguntar(modelo, prompt, imagen, { max = 140, tokens = 26
       const s = String(r.message?.content || '');
       let t;
       try { t = JSON.parse(s).texto; } catch { try { t = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1)).texto; } catch { continue; } }
-      if (typeof t !== 'string' || /(.{6,}?)\1{3,}/.test(t)) continue; // bucle de repeticiones
+      if (typeof t !== 'string' || /(.{6,}?)\1{3,}/.test(t)) continue; // repetition loop
       return t.trim();
     } catch (e) {
       if (e.tipo === 'bucle' || e.tipo === 'otro' || e.tipo === 'lento') continue;

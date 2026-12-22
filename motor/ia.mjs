@@ -1,13 +1,13 @@
-// Caligrabot · quién lee la letra. Todas las IA contestan a lo mismo: «lee estas imágenes».
+// Caligrabot · who reads the handwriting. Every AI answers the same request: "read these images".
 //
-//   ollama  modelos en este PC (lo normal: gratis y nada sale del ordenador)
-//   claude  API de Claude, con clave de https://platform.claude.com
-//   openai  API de OpenAI, con clave de https://platform.openai.com
-//   codex   programa Codex instalado en este PC, con la cuenta con la que se haya iniciado sesión en él
-//   otro    cualquier servicio compatible con «chat/completions» (LM Studio, OpenRouter, vLLM…)
+//   ollama  models on this PC (the default: free, and nothing leaves the computer)
+//   claude  Claude API, with a key from https://platform.claude.com
+//   openai  OpenAI API, with a key from https://platform.openai.com
+//   codex   the Codex program installed on this PC, with the account signed in to it
+//   otro    any service compatible with "chat/completions" (LM Studio, OpenRouter, vLLM…)
 //
-// Los ajustes y las claves se guardan solo en este PC, en ajustes-ia.json (fuera de git), y nunca se
-// devuelven a la página.
+// Settings and keys are saved only on this PC, in ajustes-ia.json (kept out of git), and are never
+// sent back to the page.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,20 +17,20 @@ import { preguntar, pedirOllama, abrirOllama } from './ollama.mjs';
 const CLAUDE = (process.env.CLAUDE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
 const OPENAI = (process.env.OPENAI_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 const LOCALES = (process.env.CALIGRABOT_MODELOS || 'qwen3-vl:8b-instruct,gemma4:12b').split(',').map((s) => s.trim()).filter(Boolean);
-// el orden cuenta: ante la duda manda la primera lectura
+// the order matters: when in doubt, the first reading wins
 export const TIPOS = ['claude', 'openai', 'codex', 'otro', 'ollama'];
 const INICIAL = {
   usar: ['ollama'],
   ollama: { modelos: LOCALES }, claude: { clave: '', modelo: 'claude-opus-5-6' }, openai: { clave: '', modelo: 'gpt-6.1-terra' },
   codex: { modelo: '' }, otro: { url: '', clave: '', modelo: '' }
 };
-const MODELO = /^[\w.:/@+-]{1,120}$/; // sin espacios ni comillas: también viaja en una orden de Codex
+const MODELO = /^[\w.:/@+-]{1,120}$/; // no spaces or quotes: it also travels in a Codex command
 
 const fallo = (tipo, msg, mas = {}) => Object.assign(new Error(msg), { tipo }, mas);
-// problemas que no se arreglan esperando: hay que avisar a la persona
+// problems that waiting won't fix: the person has to be told
 const parar = (msg) => fallo('parar', msg, { parar: true });
 
-/* ---------- ajustes ---------- */
+/* ---------- settings ---------- */
 export class Ajustes {
   constructor(archivo) {
     this.archivo = archivo; this.v = structuredClone(INICIAL);
@@ -43,7 +43,7 @@ export class Ajustes {
     for (const t of ['claude', 'openai', 'codex', 'otro']) if (typeof n[t]?.modelo === 'string') v[t].modelo = txt(n[t].modelo, 120);
     if (typeof n.otro?.url === 'string') {
       const u = txt(n.otro.url).replace(/\/+$/, '');
-      // con otra dirección, la clave guardada ya no vale: no se manda a un sitio distinto
+      // with a different address the saved key is no longer valid: it isn't sent somewhere else
       if (u !== v.otro.url && typeof n.otro.clave !== 'string') v.otro.clave = '';
       v.otro.url = u;
     }
@@ -66,7 +66,7 @@ export class Ajustes {
     fs.renameSync(this.archivo + '.tmp', this.archivo);
   }
   clave(t) { return this.v[t].clave || (t === 'claude' ? process.env.ANTHROPIC_API_KEY : t === 'openai' ? process.env.OPENAI_API_KEY : '') || ''; }
-  /* lo que se puede enseñar en la página: las claves, nunca */
+  /* what can be shown on the page: never the keys */
   publico() {
     const v = structuredClone(this.v);
     for (const t of ['claude', 'openai', 'otro']) { const propia = !!v[t].clave; delete v[t].clave; v[t].hayClave = propia ? 'guardada' : this.clave(t) ? 'entorno' : ''; }
@@ -74,7 +74,7 @@ export class Ajustes {
   }
 }
 
-/* ---------- preguntar por internet ---------- */
+/* ---------- asking over the internet ---------- */
 async function pedir(quien, url, { cabeceras = {}, body, ms = 180000 } = {}) {
   let r, t;
   try {
@@ -93,7 +93,7 @@ async function pedir(quien, url, { cabeceras = {}, body, ms = 180000 } = {}) {
   }
   throw fallo('mal', `${quien} no ha aceptado la petición (${r.status}): ${msg}`, { detalle: msg });
 }
-/* algunos modelos no admiten ciertos extras: si se quejan de uno, se quita y no se vuelve a mandar */
+/* some models don't accept certain extras: if they complain about one, it is removed and not sent again */
 const sinExtra = new Map();
 async function conExtras(id, extras, enviar) {
   if (!sinExtra.has(id)) sinExtra.set(id, new Set());
@@ -110,7 +110,7 @@ async function conExtras(id, extras, enviar) {
 
 const UNO = { type: 'object', properties: { texto: { type: 'string', description: 'Lo que está escrito en la imagen' } }, required: ['texto'], additionalProperties: false };
 const SOLO_JSON = '\n\nContesta solo con un JSON de esta forma: {"texto": "…"}';
-/* saca el texto de la respuesta; null si no vale */
+/* gets the text out of the answer; null if it's no good */
 function leerTexto(s) {
   s = String(s || '');
   for (const c of [s, s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1)]) { try { const t = JSON.parse(c).texto; if (typeof t === 'string') return /(.{6,}?)\1{3,}/.test(t) ? null : t.trim(); } catch {} }
@@ -124,14 +124,14 @@ async function conClaude(aj, modelo, prompt, img, gasto) {
   const d = await conExtras('claude:' + modelo, [{ n: 'fallbacks', re: /fallback/i }, { n: 'effort', re: /effort/i }, { n: 'format', re: /output_config|schema|format/i }], (x) => pedir('Claude', CLAUDE + '/v1/messages', {
     cabeceras: { ...cabClaude(clave), ...(x.has('fallbacks') ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) },
     body: {
-      model: modelo, max_tokens: 4096, // sitio de sobra para lo que piense antes de contestar
+      model: modelo, max_tokens: 4096, // plenty of room for whatever it thinks before answering
       ...(x.has('fallbacks') ? { fallbacks: 'default' } : {}),
       output_config: x.has('effort') || x.has('format') ? { ...(x.has('effort') ? { effort: 'low' } : {}), ...(x.has('format') ? { format: { type: 'json_schema', schema: UNO } } : {}) } : undefined,
       messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: img } }, { type: 'text', text: prompt + (x.has('format') ? '' : SOLO_JSON) }] }]
     }
   }));
   gasto(d.usage?.input_tokens, d.usage?.output_tokens);
-  if (d.stop_reason !== 'end_turn') return null; // negativa, corte o respuesta sin la forma pedida
+  if (d.stop_reason !== 'end_turn') return null; // refusal, cut-off or answer without the requested shape
   return leerTexto((d.content || []).filter((c) => c.type === 'text').at(-1)?.text);
 }
 
@@ -155,7 +155,7 @@ async function conOtro(aj, modelo, prompt, img, gasto) {
   const { url } = aj.v.otro, clave = aj.clave('otro');
   if (!url || !modelo) throw parar('Faltan la dirección o el modelo del otro servicio: ponlos en «Elegir la IA»');
   const d = await conExtras('otro:' + url + modelo, [{ n: 'format', re: /response_format|json_schema|schema|format/i }, { n: 'tope', re: /max_completion_tokens/i }], (x) => pedir('El servicio', url + '/chat/completions', {
-    cabeceras: clave ? { authorization: 'Bearer ' + clave } : {}, ms: 600000, // puede ser un modelo local lento
+    cabeceras: clave ? { authorization: 'Bearer ' + clave } : {}, ms: 600000, // it may be a slow local model
     body: {
       model: modelo, ...(x.has('tope') ? { max_completion_tokens: 4096 } : {}),
       ...(x.has('format') ? { response_format: { type: 'json_schema', json_schema: { name: 'lectura', schema: UNO, strict: true } } } : {}),
@@ -166,11 +166,11 @@ async function conOtro(aj, modelo, prompt, img, gasto) {
   return leerTexto(d.choices?.[0]?.message?.content);
 }
 
-/* ---------- Codex: un programa de este PC. Se le pasan varias imágenes de una vez, porque arrancarlo cuesta ---------- */
+/* ---------- Codex: a program on this PC. It gets several images at once, because starting it is slow ---------- */
 const WIN = process.platform === 'win32';
 function codex(args, { entrada = '', cwd, ms }) {
   return new Promise((ok, mal) => {
-    // en Windows puede ser codex.cmd y necesita la consola; los argumentos son siempre nuestros y sin espacios
+    // on Windows it may be codex.cmd and needs the console; the arguments are always ours and have no spaces
     const p = WIN ? spawn(['codex', ...args].join(' '), { cwd, shell: true, windowsHide: true }) : spawn('codex', args, { cwd });
     let sal = '', tarde = false;
     const suma = (d) => { sal = (sal + d).slice(-6000); };
@@ -197,21 +197,21 @@ async function conCodex(modelo, prompt, imgs) {
     if (/usage limit|quota|billing/i.test(r.sal)) throw parar('Has llegado al límite de uso de Codex');
     if (/model.{0,60}(not supported|not found|does not exist)/i.test(r.sal)) throw parar('Codex no puede usar ese modelo');
     if (r.c && imgs.length === 1) throw fallo('red', 'Codex ha fallado.');
-    return null; // número de textos equivocado o respuesta rara
+    return null; // wrong number of texts, or a strange answer
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-/* ---------- lo que usa el resto ---------- */
+/* ---------- what the rest uses ---------- */
 const NOMBRES = { claude: 'Claude', openai: 'ChatGPT', codex: 'Codex', otro: 'otro servicio' };
 const partir = (id) => { const i = id.indexOf('|'); return i < 0 ? ['ollama', id] : [id.slice(0, i), id.slice(i + 1)]; };
 export const nombre = (id) => { const [t, m] = partir(id); return NOMBRES[t] || (/qwen/i.test(m) ? 'Qwen' : /gemma/i.test(m) ? 'Gemma' : m.split(':')[0]); };
 export const esLocal = (id) => partir(id)[0] === 'ollama';
-/* cuántas imágenes por pregunta y cuántas preguntas a la vez */
+/* how many images per question and how many questions at once */
 export const ritmo = (id) => ({ ollama: { lote: 1, juntas: 1 }, claude: { lote: 1, juntas: 4 }, openai: { lote: 1, juntas: 4 }, codex: { lote: 8, juntas: 1 }, otro: { lote: 1, juntas: 1 } })[partir(id)[0]];
 
 export class Lectores {
   constructor(ajustes) { this.aj = ajustes; }
-  /* las IA elegidas, la más fiable primero: ['claude|claude-opus-5-6', 'qwen3-vl:8b-instruct', …] */
+  /* the chosen AIs, most reliable first: ['claude|<model>', 'qwen3-vl:8b-instruct', …] */
   async lista() {
     const { v } = this.aj, out = [];
     for (const t of v.usar) {
@@ -231,10 +231,10 @@ export class Lectores {
       return { ok: true, ...base(l) };
     } catch {
       abrirOllama();
-      return { ok: true, ...base([...fuera.map((t) => t + '|'), ...v.ollama.modelos]), abriendo: true }; // los trabajos esperan a que esté listo
+      return { ok: true, ...base([...fuera.map((t) => t + '|'), ...v.ollama.modelos]), abriendo: true }; // jobs wait until it's ready
     }
   }
-  /* imgs en base64 → un texto por imagen (null si no ha dado nada válido) */
+  /* imgs in base64 → one text per image (null if it gave nothing valid) */
   async leer(id, prompt, imgs, op, gasto = () => {}) {
     const [t, m] = partir(id);
     if (t === 'ollama') return [await preguntar(m, prompt, imgs[0], op)];
@@ -242,13 +242,13 @@ export class Lectores {
       const L = await conCodex(m, prompt, imgs);
       if (L) return L;
       if (imgs.length === 1) return [null];
-      const k = imgs.length >> 1; // se ha liado con tantas: por mitades
+      const k = imgs.length >> 1; // it got muddled with that many: in halves
       return [...(await this.leer(id, prompt, imgs.slice(0, k), op, gasto)), ...(await this.leer(id, prompt, imgs.slice(k), op, gasto))];
     }
     const f = { claude: conClaude, openai: conOpenAI, otro: conOtro }[t];
     return Promise.all(imgs.map(async (img) => { const r = await f(this.aj, m, prompt, img, gasto); return r === null ? f(this.aj, m, prompt, img, gasto) : r; }));
   }
-  /* comprueba de verdad que una IA contesta, y qué modelos ofrece */
+  /* really checks that an AI answers, and which models it offers */
   async probar(t) {
     if (t === 'ollama') { const L = ((await pedirOllama('/api/tags', null, 5000)).models || []).map((m) => m.name); return { modelos: L, texto: L.length ? 'Ollama funciona.' : 'Ollama funciona, pero no tiene ningún modelo.' }; }
     if (t === 'codex') {

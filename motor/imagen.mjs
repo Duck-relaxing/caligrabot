@@ -1,4 +1,4 @@
-// Caligrabot · motor: de la foto a renglones y trazos. Solo números, sin navegador.
+// Caligrabot · engine: from the photo to lines and strokes. Just numbers, no browser.
 import zlib from 'node:zlib';
 
 export const mediana = (a) => {
@@ -12,7 +12,7 @@ const cuantil = (a, q) => {
   return s[Math.min(s.length - 1, Math.floor(s.length * q))];
 };
 
-/* divide entre el fondo local (percentil 90 por bloques): 1 = papel, 0 = tinta */
+/* divides by the local background (90th percentile per block): 1 = paper, 0 = ink */
 export function normalizar(g, w, h, B = 48) {
   const bw = Math.ceil(w / B), bh = Math.ceil(h / B), bg = new Float32Array(bw * bh), hist = new Uint32Array(256);
   for (let by = 0; by < bh; by++)
@@ -49,7 +49,7 @@ export function normalizar(g, w, h, B = 48) {
 }
 export const alfa = (r) => (r >= 0.78 ? 0 : r <= 0.36 ? 1 : (0.78 - r) / 0.42);
 
-/* manchas de tinta conectadas; cada una guarda sus píxeles */
+/* connected ink blobs; each one keeps its pixels */
 export function manchas(bin, w, h) {
   const visto = new Uint8Array(w * h), pila = new Int32Array(w * h), out = [];
   for (let i = 0; i < w * h; i++) {
@@ -100,7 +100,7 @@ function suavizar(a, r) {
   return o;
 }
 
-/* sigue cada renglón de izquierda a derecha aunque vaya torcido */
+/* follows each line from left to right even if it is crooked */
 function buscarRenglones(cs, w, h, mh) {
   const S = Math.max(4, Math.min(14, Math.round(w / (mh * 9)))), SW = w / S;
   const prof = Array.from({ length: S }, () => new Float32Array(h));
@@ -154,14 +154,14 @@ function buscarRenglones(cs, w, h, mh) {
   return { tr, P };
 }
 
-/* foto (gris 0-255) → { w, h, A (alfa de tinta), xh, trazo, sl, girada, renglones:[{base(x), marcas, prims}] } */
+/* photo (grey 0-255) → { w, h, A (ink alpha), xh, trazo, sl, girada, renglones:[{base(x), marcas, prims}] } */
 export function analizar(g, w, h, girada = false) {
   const r = normalizar(g, w, h), bin = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) bin[i] = r[i] < 0.64 ? 1 : 0;
-  // fuera el borde de la hoja y la mesa: manchas grandes que tocan el borde de la foto
+  // drop the edge of the sheet and the table: big blobs touching the edge of the photo
   for (const c of manchas(bin, w, h))
     if ((c.x0 <= 2 || c.y0 <= 2 || c.x1 >= w - 3 || c.y1 >= h - 3) && (c.x1 - c.x0 > w * 0.08 || c.y1 - c.y0 > h * 0.05)) for (const p of c.px) bin[p] = 0;
-  // fuera líneas impresas y márgenes (trazos rectos larguísimos)
+  // drop printed lines and margins (very long straight strokes)
   const barrer = (n, m, at, lim) => {
     for (let a = 0; a < n; a++) {
       let s = -1;
@@ -176,7 +176,7 @@ export function analizar(g, w, h, girada = false) {
   barrer(w, h, (x, y) => y * w + x, h * 0.12);
   let todas = manchas(bin, w, h).filter((c) => c.area >= 6 && c.y1 - c.y0 < h * 0.25 && c.x1 - c.x0 < w * 0.35 &&
     !((c.x0 <= 2 || c.y0 <= 2 || c.x1 >= w - 3 || c.y1 >= h - 3) && c.area > 60 && (c.y1 - c.y0 > h * 0.03 || c.x1 - c.x0 > w * 0.06)));
-  // borde de la hoja: palos rectos y finos pegados al margen de la foto
+  // edge of the sheet: thin straight sticks next to the edge of the photo
   todas = todas.filter((c) => {
     const an = c.x1 - c.x0 + 1, al = c.y1 - c.y0 + 1;
     const borde = c.x0 < w * 0.02 || c.x1 > w * 0.985 || c.y0 < h * 0.012 || c.y1 > h * 0.988;
@@ -191,14 +191,14 @@ export function analizar(g, w, h, girada = false) {
   const cerca = (x, y) => { let b = null, bd = Infinity; for (const l of L) { const d = Math.abs(y - interp(l.pts, x)); if (d < bd) { bd = d; b = l; } } return bd < P * 0.85 ? b : null; };
   const sueltas = [];
   for (const c of todas) {
-    // letras de dos renglones que se tocan: se reparten sus píxeles entre los renglones
+    // letters from two lines that touch: their pixels are shared out between the lines
     if (c.y1 - c.y0 > P * 1.35) {
       const por = new Map();
       for (const p of c.px) { const l = cerca(p % w, (p / w) | 0); if (l) { if (!por.has(l)) por.set(l, []); por.get(l).push(p); } }
       for (const [l, px] of por) if (px.length >= 12) l.cs.push(medir(Int32Array.from(px), w));
       continue;
     }
-    // comas, puntos y tildes entre dos renglones: van con la letra que tienen más cerca
+    // commas, dots and accents between two lines: they go with the closest letter
     const l = cerca(c.cx, c.cy), peq = Math.max(c.y1 - c.y0, c.x1 - c.x0) < mh * 0.8 && c.area < mh * mh * 0.22;
     if (peq && (!l || Math.abs(c.cy - interp(l.pts, c.cx)) > P * 0.27)) { sueltas.push(c); continue; }
     if (l) { l.cs.push(c); c.l = l; }
@@ -209,14 +209,14 @@ export function analizar(g, w, h, girada = false) {
     for (const o of conL) {
       const dx = Math.max(0, o.x0 - c.x1, c.x0 - o.x1), dy = Math.max(0, o.y0 - c.y1, c.y0 - o.y1);
       if (dx > mh * 1.5 || dy > mh * 1.6) continue;
-      // lo que está debajo de una letra (coma, punto) solo puede bajar un poco; una tilde puede ir algo más arriba
+      // what is below a letter (comma, full stop) can only drop a little; an accent can go somewhat higher
       const d = Math.hypot(dx, dy * (c.cy > o.cy ? 1.5 : 1)) + 0.35 * Math.abs(c.cy - interp(o.l.pts, c.cx));
       if (d < bd) { bd = d; b = o.l; }
     }
     (b || cerca(c.cx, c.cy))?.cs.push(c);
   }
   const vivos = L.filter((l) => l.cs.filter((c) => c.area >= 25).length >= 2);
-  // ¿boca abajo? puntos y tildes deben quedar encima del renglón
+  // upside down? dots and accents should be above the line
   if (!girada) {
     let arriba = 0, abajo = 0;
     for (const l of vivos) for (const c of l.cs) {
@@ -226,17 +226,17 @@ export function analizar(g, w, h, girada = false) {
     }
     if (abajo > arriba * 1.5 && abajo >= 10) return analizar(Uint8Array.from(g).reverse(), w, h, true);
   }
-  // grosor del trazo
+  // stroke thickness
   const tramos = [];
   for (let y = 0; y < h; y += 3) { let s = 0; for (let x = 0; x < w; x++) { if (bin[y * w + x]) s++; else { if (s && s < 40) tramos.push(s); s = 0; } } }
   const trazo = Math.max(2, mediana(tramos));
-  // altura de la x: moda de las alturas de manchas medianas
+  // x-height: mode of the heights of medium-sized blobs
   const hs = grandes.map((c) => c.y1 - c.y0 + 1).filter((v) => v > trazo * 2.2 && v < mh * 3);
   let xh = mh, vot = -1;
   for (let v = Math.round(mh * 0.5); v <= mh * 1.5; v++) { let n = 0; for (const q of hs) n += Math.exp(-(((q - v) / (mh * 0.12)) ** 2)); if (n > vot) { vot = n; xh = v; } }
   const A = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) A[i] = alfa(r[i]);
-  // inclinación de la letra (toda la hoja)
+  // slant of the handwriting (whole sheet)
   let sl = 0, ms = -1;
   for (let s = -0.3; s <= 0.61; s += 0.05) {
     let sc = 0;
@@ -252,7 +252,7 @@ export function analizar(g, w, h, girada = false) {
   return pag;
 }
 
-/* línea base local + trazos cortables + marcas (puntos, tildes) */
+/* local baseline + cuttable strokes + marks (dots, accents) */
 function renglon(pag, l) {
   const { w, xh, trazo, sl } = pag;
   const cuerpo = l.cs.filter((c) => { const a = c.y1 - c.y0 + 1; return a > xh * 0.6 && a < xh * 2.4 && c.x1 - c.x0 < xh * 4; });
@@ -265,7 +265,7 @@ function renglon(pag, l) {
   };
   const pasos = [];
   for (let x = 0; x <= w; x += xh * 2) pasos.push([x, medLoc(x) + interp(l.pts, x)]);
-  // suaviza la línea base
+  // smooths the baseline
   const base2 = pasos.map((p, i) => [p[0], (pasos[Math.max(0, i - 1)][1] + 2 * p[1] + pasos[Math.min(pasos.length - 1, i + 1)][1]) / 4]);
   const base = (x) => interp(base2, x);
 
@@ -273,7 +273,7 @@ function renglon(pag, l) {
   for (const c of l.cs) {
     const b = base(c.cx), an = c.x1 - c.x0 + 1, al = c.y1 - c.y0 + 1;
     if (c.y1 < b - xh * 0.72 && al < xh * 0.95 && an < xh * 1.1 && c.area < xh * xh * 0.4) { marcas.push(c); continue; }
-    // tachón: mancha grande y muy densa
+    // cross-out: big and very dense blob
     const dens = c.area / (an * al);
     c.tachon = (an > xh * 1.5 && al > xh * 0.8 && c.area > trazo * xh * 9 && dens > 0.38) || (an > xh * 3.2 && al < xh * 0.9);
     prims.push(...cortar(pag, c, b));
@@ -283,7 +283,7 @@ function renglon(pag, l) {
   return { base, marcas, prims, x0: Math.min(...l.cs.map((c) => c.x0)), x1: Math.max(...l.cs.map((c) => c.x1)), cs: l.cs };
 }
 
-/* corta una mancha por los puntos donde solo cruza un trazo fino (enlaces entre letras) */
+/* cuts a blob at the points where only a thin stroke crosses (links between letters) */
 let CID = 1;
 function cortar(pag, c, b) {
   const { w, xh, trazo, sl } = pag, id = CID++;
@@ -307,7 +307,7 @@ function cortar(pag, c, b) {
     for (let q = Math.max(0, k - R); q <= Math.min(n - 1, k + R); q++) if (s[q] < s[k] || (s[q] === s[k] && q < k)) { min = false; break; }
     if (min) cand.push({ k, c: s[k] / trazo });
   }
-  // en trozos muy anchos sin mínimos claros se fuerza algún corte por donde menos tinta haya
+  // in very wide pieces with no clear minimum, a cut is forced where there is least ink
   let ant = 0;
   const ext = [];
   for (const q of [...cand, { k: n }]) {
@@ -328,7 +328,7 @@ function cortar(pag, c, b) {
   return out;
 }
 
-/* ---------- PNG en escala de grises ---------- */
+/* ---------- greyscale PNG ---------- */
 const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc = (b) => { let c = 0xffffffff; for (const v of b) c = CRC[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 export function png(px, w, h, canales = 1) {
@@ -339,7 +339,7 @@ export function png(px, w, h, canales = 1) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), trozo('IHDR', ih), trozo('IDAT', zlib.deflateSync(raw)), trozo('IEND', Buffer.alloc(0))]);
 }
 
-/* renglón limpio y enderezado, para que lo lean los modelos. alto = px que medirá la «x» */
+/* clean, straightened line for the models to read. alto = px the "x" will measure */
 export function dibujarRenglon(pag, R, alto = 30) {
   const { w, h, A, xh } = pag, k = alto / xh, m = xh * 0.8;
   const x0 = Math.max(0, R.x0 - m), x1 = Math.min(w - 1, R.x1 + m), W = Math.ceil((x1 - x0) * k);
@@ -347,7 +347,7 @@ export function dibujarRenglon(pag, R, alto = 30) {
   for (const c of R.cs) { const b = R.base(c.cx); up = Math.max(up, Math.min(xh * 3.2, b - c.y0)); dn = Math.max(dn, Math.min(xh * 1.9, c.y1 - b)); }
   up += xh * 0.4; dn += xh * 0.4;
   const H = Math.ceil((up + dn) * k);
-  // solo la tinta de este renglón (con un pequeño halo)
+  // only this line's ink (with a small halo)
   const ax = Math.floor(x0), aw = Math.ceil(x1) - ax + 1;
   const mio = new Uint8Array(aw * h);
   for (const c of R.cs) for (const p of c.px) {

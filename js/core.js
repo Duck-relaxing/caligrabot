@@ -1,14 +1,14 @@
-/* Caligrabot · núcleo: utilidades, procesado de imagen, glifos */
+/* Caligrabot · core: utilities, image processing, glyphs */
 'use strict';
 (function () {
-  const AS = (window.AS = {});
+  const AS = (window.AS ||= {});
 
-  /* antes se llamaba Autoscrito: lo guardado con ese nombre (tu letra, tus documentos y tus ajustes) pasa al nuevo sin perderse */
+  /* it used to be called Autoscrito: what was saved under that name (handwriting, documents and settings) moves to the new one without being lost */
   AS.mudanza = (ls) => {
     for (const k of Object.keys(ls).filter((k) => k.startsWith('autoscrito.'))) {
       const n = 'caligrabot.' + k.slice(11), v = ls.getItem(k);
-      if (ls.getItem(n) !== null) continue; // ya hay algo nuevo: lo viejo se queda donde está
-      ls.removeItem(k); // primero se quita: las dos copias a la vez pueden no caber
+      if (ls.getItem(n) !== null) continue; // there's already something new: the old data stays where it is
+      ls.removeItem(k); // remove first: both copies at once may not fit
       try { ls.setItem(n, v); } catch { ls.setItem(k, v); }
     }
   };
@@ -49,7 +49,7 @@
     return s[s.length >> 1];
   };
 
-  /* ---------- carga de archivos ---------- */
+  /* ---------- loading files ---------- */
   AS.fileToCanvas = (file) =>
     new Promise((res, rej) => {
       const url = URL.createObjectURL(file);
@@ -63,7 +63,7 @@
         URL.revokeObjectURL(url);
         res(c);
       };
-      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen.')); };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error(_t('No se pudo leer la imagen.'))); };
       im.src = url;
     });
 
@@ -78,7 +78,7 @@
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
         res(window.pdfjsLib);
       };
-      s.onerror = () => { pdfLib = null; rej(new Error('No se pudo cargar el lector de PDF (¿sin conexión?).')); };
+      s.onerror = () => { pdfLib = null; rej(new Error(_t('No se pudo cargar el lector de PDF (¿sin conexión?).'))); };
       document.head.appendChild(s);
     });
     return pdfLib;
@@ -102,7 +102,7 @@
     };
   };
 
-  /* ---------- procesado de imagen ---------- */
+  /* ---------- image processing ---------- */
   AS.grayOf = (src, maxSide) => {
     let cv = src;
     const s = Math.min(1, maxSide / Math.max(src.width, src.height));
@@ -119,7 +119,7 @@
     return { g, w, h, scale: w / src.width };
   };
 
-  /* divide entre el fondo local (percentil 90 por bloques) → 1 = papel, 0 = tinta */
+  /* divides by the local background (90th percentile per block) → 1 = paper, 0 = ink */
   AS.normalize = (g, w, h, B) => {
     const bw = Math.ceil(w / B), bh = Math.ceil(h / B);
     const bg = new Float32Array(bw * bh), hist = new Uint32Array(256);
@@ -160,7 +160,7 @@
 
   AS.inkAlpha = (r) => (r >= 0.74 ? 0 : r <= 0.34 ? 1 : (0.74 - r) / 0.4);
 
-  /* componentes conexas (8 vecinos) */
+  /* connected components (8 neighbours) */
   AS.components = (bin, w, h) => {
     const lab = new Int32Array(w * h), st = new Int32Array(w * h), comps = [];
     let id = 0;
@@ -186,11 +186,11 @@
     return { lab, comps };
   };
 
-  /* ---------- glifos ---------- */
+  /* ---------- glyphs ---------- */
   let GID = 1;
   AS.nextId = () => GID++;
 
-  /* o: {ch, src, mask(canvas con alfa), ppe (px por em), baseY, originX?, adv?, strokes?} */
+  /* o: {ch, src, mask(canvas with alpha), ppe (px per em), baseY, originX?, adv?, strokes?} */
   AS.makeGlyph = (o) => {
     const c = o.mask, d = AS.ctx(c).getImageData(0, 0, c.width, c.height).data;
     let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
@@ -215,7 +215,7 @@
     };
   };
 
-  /* máscara alfa → canvas negro con transparencia */
+  /* alpha mask → black canvas with transparency */
   AS.alphaCanvas = (w, h, fn) => {
     const c = AS.canvas(w, h), x = AS.ctx(c), id = x.createImageData(w, h), d = id.data;
     for (let y = 0; y < h; y++)
@@ -224,7 +224,7 @@
     return c;
   };
 
-  /* ---------- esqueleto vectorial (para SVG / G-code) ---------- */
+  /* ---------- vector skeleton (for SVG / G-code) ---------- */
   function thin(b, w, h) {
     let changed = true;
     const del = [];
@@ -258,7 +258,7 @@
       const x = i % w, y = (i - x) / w, r = [];
       for (const [dx, dy] of N8) {
         if (!on(x + dx, y + dy)) continue;
-        // una diagonal es redundante si ya se llega por un vecino recto compartido
+        // a diagonal is redundant if a shared straight neighbour already gets there
         if (dx && dy && (on(x + dx, y) || on(x, y + dy))) continue;
         r.push((y + dy) * w + x + dx);
       }
@@ -297,7 +297,7 @@
     const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), closed = L < 1.5;
     let mi = 0, md = 0;
     for (let i = 1; i < p.length - 1; i++) {
-      // trazo cerrado (o, 0…): se parte por el punto más lejano al inicio
+      // closed stroke (o, 0…): it is split at the point furthest from the start
       const d = closed ? Math.hypot(p[i][0] - ax, p[i][1] - ay) + eps : Math.abs(dy * p[i][0] - dx * p[i][1] + bx * ay - by * ax) / L;
       if (d > md) { md = d; mi = i; }
     }
@@ -305,7 +305,7 @@
     return rdp(p.slice(0, mi + 1), eps).slice(0, -1).concat(rdp(p.slice(mi), eps));
   }
 
-  /* suaviza sin mover los extremos (en trazos cerrados, toda la vuelta) */
+  /* smooths without moving the ends (on closed strokes, all the way round) */
   const pulir = (p, veces) => {
     const n = p.length;
     if (n < 5) return p;
@@ -321,10 +321,10 @@
     }
     return p;
   };
-  /* imagen de una letra → líneas por el centro del trazo (en alturas de letra) */
+  /* image of a letter → lines along the centre of the stroke (in letter heights) */
   AS.glyphStrokes = (g) => {
     if (g.strokes) return g.strokes;
-    // se amplía antes de adelgazar: con trazos de 2-3 píxeles se perdían los finales de las letras
+    // enlarged before thinning: with strokes of 2-3 pixels the ends of the letters were lost
     const s = Math.max(0.2, Math.min(6, 190 / g.ppe, 420 / Math.max(g.img.width, g.img.height))), m = 3;
     const w = Math.round(g.img.width * s) + 2 * m, h = Math.round(g.img.height * s) + 2 * m;
     const c = AS.canvas(w, h), x = AS.ctx(c);
@@ -336,16 +336,16 @@
     thin(b, w, h);
     let paths = trace(b, w, h);
     const grosor = area / Math.max(1, paths.reduce((a, q) => a + q.length, 0));
-    // extremos libres: los que no comparten punto con otro trazo
+    // free ends: those that don't share a point with another stroke
     const usos = new Map(), cl = (q) => q[0] + ',' + q[1];
     for (const q of paths) for (const u of [q[0], q[q.length - 1]]) usos.set(cl(u), (usos.get(cl(u)) || 0) + 1);
     const libre = (u) => usos.get(cl(u)) === 1;
-    // fuera los pelillos: ramas sueltas más cortas que el propio grosor del trazo
+    // drop the whiskers: loose branches shorter than the stroke thickness itself
     if (paths.length > 1) {
       const buenos = paths.filter((q) => q.length > grosor * 0.9 || !(libre(q[0]) !== libre(q[q.length - 1])));
       if (buenos.length) paths = buenos;
     }
-    // las puntas se alargan hasta donde llega la tinta
+    // the tips are extended as far as the ink goes
     const alargar = (q) => {
       const n = q.length, u = q[n - 1], a = q[Math.max(0, n - 1 - Math.max(4, Math.round(grosor)))], L = Math.hypot(u[0] - a[0], u[1] - a[1]);
       if (L < 1) return q;
@@ -363,7 +363,7 @@
     return g.strokes;
   };
 
-  /* ---------- homografía (4 puntos) ---------- */
+  /* ---------- homography (4 points) ---------- */
   function solve(A, B) {
     const n = B.length;
     for (let i = 0; i < n; i++) {
@@ -399,7 +399,7 @@
     };
   };
 
-  /* ---------- descarga ---------- */
+  /* ---------- download ---------- */
   AS.download = (blob, name) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -409,7 +409,7 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   };
 
-  /* PDF mínimo con una imagen JPEG por página (A4) */
+  /* minimal PDF with one JPEG image per page (A4) */
   AS.buildPDF = (pages) => {
     const W = 595.28, H = 841.89, enc = new TextEncoder(), parts = [], offs = [];
     let len = 0;

@@ -1,10 +1,10 @@
-/* Caligrabot · fórmulas escritas a mano: fracciones, raíces, potencias, sistemas, integrales…
-   Se escriben entre dólares, como en una calculadora: $x = (-b ± raiz(b^2-4a·c))/(2a)$
-   Aquí solo se decide dónde va cada cosa; las letras las pone render.js con tu letra. */
+/* Caligrabot · handwritten formulas: fractions, roots, powers, systems, integrals…
+   They are typed between dollar signs, as on a calculator: $x = (-b ± raiz(b^2-4a·c))/(2a)$
+   This only decides where each thing goes; render.js supplies the letters in the user's handwriting. */
 'use strict';
 (function () {
   const AS = (globalThis.window ||= globalThis).AS ||= {};
-  const FUN = ['arcsen', 'arccos', 'arctg', 'sen', 'sin', 'cos', 'tan', 'tg', 'ln', 'log', 'mcm', 'mcd', 'Ruffini'];
+  const FUN = ['arcsen', 'arcsin', 'arccos', 'arctg', 'arctan', 'sen', 'sin', 'cos', 'tan', 'tg', 'ln', 'log', 'mcm', 'mcd', 'Ruffini'];
   const NOM = { pi: 'π', inf: '∞', alfa: 'α', beta: 'β', omega: 'ω', lambda: 'λ', delta: 'Δ', theta: 'θ', rho: 'ρ', mu: 'μ', phi: 'φ' };
   const ESP = ['raiz', 'sqrt', 'sis', 'int', 'lim', 'ruf', 'barrow'];
   const REL = '=<>≤≥≠≈→⇒∈';
@@ -27,7 +27,7 @@
       } else {
         const u = AS.indice && AS.indice(r[0]);
         if (u) {
-          // x² y x₁ escritos tal cual
+          // x² and x₁ typed as they are
           let q = '', j = i, v;
           while (j < s.length && (v = AS.indice(s[j])) && v.pos === u.pos) { q += v.c; j++; }
           T.push({ k: 'op', s: u.pos > 0 ? '^' : '_' }, { k: 'op', s: '{' }, ...trocear(q), { k: 'op', s: '}' });
@@ -42,7 +42,7 @@
   };
 
   const PAR = { '(': ')', '[': ']', '{': '}' };
-  /* de texto a árbol. Nunca falla: lo que no entiende lo escribe tal cual */
+  /* from text to tree. It never fails: whatever it doesn't understand is written as it is */
   const leer = (s) => {
     const T = trocear(s);
     let p = 0;
@@ -68,7 +68,7 @@
       return out;
     };
     const cierra = (c) => { if (es(c)) p++; };
-    /* lo que va tras / o ^: un paréntesis no se escribe */
+    /* what follows / or ^: brackets aren't written */
     const grupo = () => {
       if (es('-') || es('+') || es('±')) { const s = T[p++].s; return [{ k: 'op', s }, ...(p < T.length ? grupo() : [])]; }
       if (p >= T.length) return [];
@@ -81,7 +81,7 @@
       if (es('-') || es('+')) { const s = T[p++].s; return [{ k: 'op', s }, ...(p < T.length ? indice() : [])]; }
       if (p >= T.length) return [];
       const t = T[p++];
-      return [t.k === 'esp' && t.s === 'raiz' ? (p--, atomo()) : t];
+      return [t.k === 'esp' && (t.s === 'raiz' || t.s === 'sqrt') ? (p--, atomo()) : t];
     };
     const args = () => { const a = []; if (!es('(')) return [grupo()]; p++; for (;;) { a.push(fila([';', ')'])); if (es(';')) { p++; continue; } cierra(')'); return a; } };
     const atomo = () => {
@@ -102,19 +102,19 @@
     return out;
   };
 
-  const EJE = 0.32; // altura a la que van el =, el + y la raya de las fracciones
+  const EJE = 0.32; // height at which =, + and the fraction bar go
   const alto = (c) => (/[a-zñα-ω]/.test(c) ? (/[bdfhklti]/.test(c) ? 0.95 : /[βθλ]/.test(c) ? 0.92 : 0.56) : /[+\-=·<>≤≥≠≈±→⇒:]/.test(c) ? 0.62 : /[.,;]/.test(c) ? 0.15 : /\d/.test(c) ? 1.04 : 0.96);
   const bajo = (c) => (/[gjpqyñç,;βμρφ]/.test(c) && c !== 'ñ' ? 0.34 : /[()[\]|]/.test(c) ? 0.16 : 0.03);
 
-  /* coloca un árbol. adv(c) = ancho de una letra (en em). Devuelve { w, a, d, p } en px, con
-     p = [{ c, x, y, s }] para letras y [{ l:[[x,y]…], s }] para líneas */
+  /* lays out a tree. adv(c) = width of a letter (in em). Returns { w, a, d, p } in px, with
+     p = [{ c, x, y, s }] for letters and [{ l:[[x,y]…], s }] for lines */
   AS.colocarFormula = (arbol, em, adv, idx = 0.6) => {
     const mover = (b, x, y) => b.p.map((q) => (q.l ? { ...q, l: q.l.map(([a, c]) => [a + x, c + y]) } : { ...q, x: q.x + x, y: q.y + y }));
     const vacia = () => ({ w: 0, a: 0, d: 0, p: [] });
     const junta = (o, b, x, y = 0) => { o.p.push(...mover(b, x, y)); o.a = Math.max(o.a, b.a - y); o.d = Math.max(o.d, b.d + y); o.w = Math.max(o.w, x + b.w); };
     const texto = (t, s) => { const o = vacia(); let x = 0; for (const c of t) { if (c !== ' ') { o.p.push({ c, x, y: 0, s }); o.a = Math.max(o.a, alto(c) * s); o.d = Math.max(o.d, bajo(c) * s); } x += adv(c) * s; } o.w = x; return o; };
     const cerco = (c, a, d, s) => {
-      // paréntesis, corchetes y llaves a la medida de lo que abrazan
+      // brackets and braces sized to what they enclose
       const y0 = -a - 0.08 * s, y1 = d + 0.08 * s, h = y1 - y0, m = (y0 + y1) / 2, w = Math.min(0.42 * s, 0.16 * s + h * 0.07), izq = '([{'.includes(c), f = (x) => (izq ? w - x * w : x * w);
       const L = c === '|' ? [[0.05 * s, y0], [0.05 * s, y1]]
         : '()'.includes(c) ? [0, 0.12, 0.3, 0.5, 0.7, 0.88, 1].map((t) => [f(Math.sin(Math.PI * t) ** 0.7 || 0), y0 + h * t])
@@ -210,7 +210,7 @@
         return o;
       }
       if (n.k === 'ruf') {
-        // Ruffini: raíz; coeficientes; productos; resultados
+        // synthetic division: root; coefficients; products; results
         const [r, C, P, S] = n.q, o = vacia(), B = (q) => fila(q || [], s, prof), c = C.map(B), q = [vacia(), ...(P || []).map(B)], z = (S || []).map(B), raiz = B(r[0]), lh = 1.3 * s, x0 = raiz.w + 0.25 * s;
         const anc = c.map((b, i) => Math.max(b.w, q[i]?.w || 0, z[i]?.w || 0) + 0.6 * s);
         const y0 = -EJE * s - lh * 0.75;
@@ -228,7 +228,7 @@
     return fila(arbol, em);
   };
   AS.leerFormula = leer;
-  /* parte una fórmula larga por sus = y sus + − para que quepa en varios renglones */
+  /* splits a long formula at its = and its + − so it fits on several lines */
   AS.partirFormula = (arbol) => {
     const out = [[]];
     arbol.forEach((n, i) => {

@@ -1,10 +1,10 @@
-/* Caligrabot · captura de letra: plantilla, apuntes escaneados, dibujo, letra de muestra */
+/* Caligrabot · handwriting capture: template, scanned notes, drawing, sample letters */
 'use strict';
 (function () {
   const AS = window.AS;
 
-  /* Proporciones de una casilla (iguales en la plantilla y en el lienzo de dibujo):
-     línea de mayúsculas 0.22, línea de x 0.47, línea base 0.72 → 1 em = 0.5 · alto */
+  /* Proportions of a box (the same on the template and on the drawing canvas):
+     capital line 0.22, x line 0.47, baseline 0.72 → 1 em = 0.5 · height */
   const T = (AS.TPL = {
     markers: [[15, 15], [195, 15], [15, 282], [195, 282]],
     x0: 22, y0: 42, cols: 9, rows: 10, cw: 166 / 9, ch: 23.3, strip: 5,
@@ -18,12 +18,12 @@
     x.fillStyle = '#000';
     for (const [mx, my] of T.markers) x.fillRect((mx - 5) * k, (my - 5) * k, 10 * k, 10 * k);
     x.font = `600 ${5.2 * k}px Inter, Arial, sans-serif`;
-    x.fillText('Caligrabot · Plantilla de letra', 25 * k, 18.5 * k);
+    x.fillText(_t('Caligrabot · Plantilla de letra'), 25 * k, 18.5 * k);
     x.font = `${2.9 * k}px Inter, Arial, sans-serif`;
     x.fillStyle = '#333';
-    x.fillText('Escribe un carácter por casilla con boli oscuro. Apoya cada letra en la línea gruesa.', 25 * k, 27 * k);
-    x.fillText('Mayúsculas y números llegan a la línea superior. Haz la foto con las 4 marcas negras visibles.', 25 * k, 32 * k);
-    x.fillText('Consejo: buena luz, sin sombras y la hoja lo más plana posible.', 25 * k, 37 * k);
+    x.fillText(_t('Escribe un carácter por casilla con boli oscuro. Apoya cada letra en la línea gruesa.'), 25 * k, 27 * k);
+    x.fillText(_t('Mayúsculas y números llegan a la línea superior. Haz la foto con las 4 marcas negras visibles.'), 25 * k, 32 * k);
+    x.fillText(_t('Consejo: buena luz, sin sombras y la hoja lo más plana posible.'), 25 * k, 37 * k);
     const Hw = T.ch - T.strip;
     [...T.chars].forEach((chr, i) => {
       const cx = T.x0 + (i % T.cols) * T.cw, cy = T.y0 + Math.floor(i / T.cols) * T.ch;
@@ -60,7 +60,7 @@
     };
   }
 
-  /* Lee una plantilla rellena (foto o escaneo) y devuelve los glifos encontrados */
+  /* Reads a filled-in template (photo or scan) and returns the glyphs found */
   AS.readTemplate = (src) => {
     const small = AS.grayOf(src, 1000);
     const r = AS.normalize(small.g, small.w, small.h, 40);
@@ -75,10 +75,10 @@
       .sort((a, b) => b.area - a.area)
       .slice(0, 6)
       .map((c) => ({ x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 }));
-    if (cands.length < 4) throw new Error('No encuentro las 4 marcas negras de las esquinas. Haz la foto con la hoja entera visible.');
+    if (cands.length < 4) throw new Error(_t('No encuentro las 4 marcas negras de las esquinas. Haz la foto con la hoja entera visible.'));
     const pick = (f) => cands.reduce((a, b) => (f(b) > f(a) ? b : a));
     const tl = pick((p) => -(p.x + p.y)), tr = pick((p) => p.x - p.y), bl = pick((p) => p.y - p.x), br = pick((p) => p.x + p.y);
-    if (new Set([tl, tr, bl, br]).size < 4) throw new Error('Las marcas de las esquinas no se distinguen bien. Prueba con otra foto.');
+    if (new Set([tl, tr, bl, br]).size < 4) throw new Error(_t('Las marcas de las esquinas no se distinguen bien. Prueba con otra foto.'));
     const big = AS.grayOf(src, 3000), f = big.w / small.w;
     const H = AS.homography(T.markers, [tl, tr, bl, br].map((p) => [p.x * f, p.y * f]));
     const sample = sampler(big), S = 8, Hw = T.ch - T.strip, out = [];
@@ -95,7 +95,7 @@
       const paper = Math.max(60, sorted[Math.floor(sorted.length * 0.9)]);
       const al = new Float32Array(w * h);
       for (let k = 0; k < w * h; k++) al[k] = AS.inkAlpha(Math.min(1, gr[k] / paper));
-      // borra renglones o columnas casi llenas (guías impresas, bordes)
+      // erases rows or columns that are almost full (printed guides, edges)
       for (let y = 0; y < h; y++) {
         let n = 0;
         for (let x = 0; x < w; x++) n += al[y * w + x] > 0.5;
@@ -119,14 +119,14 @@
     return out;
   };
 
-  /* Segmenta una foto/PDF de apuntes en renglones y caracteres candidatos.
-     Pensado para hojas sin pauta, con renglones juntos y algo torcidos. Si la foto está boca abajo, la gira. */
+  /* Splits a photo/PDF of notes into lines and candidate characters.
+     Designed for unlined sheets, with lines close together and somewhat crooked. If the photo is upside down, it rotates it. */
   AS.segmentNotes = (src, girada) => {
     const G = AS.grayOf(src, 2200), { w, h } = G;
     const r = AS.normalize(G.g, w, h, 48);
     const al = new Float32Array(w * h), bin = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) { al[i] = AS.inkAlpha(r[i]); bin[i] = r[i] < 0.6 ? 1 : 0; }
-    // quita renglones impresos y márgenes (trazos muy largos)
+    // removes printed lines and margins (very long strokes)
     const kill = (i) => { bin[i] = 0; al[i] = 0; };
     for (let y = 0; y < h; y++) {
       let s = -1;
@@ -145,14 +145,14 @@
       }
     }
     const { lab, comps: all } = AS.components(bin, w, h);
-    // fuera: ruido, manchas enormes y lo que toca el borde de la foto (mesa, sombra del borde de la hoja)
+    // out: noise, huge blots and anything touching the edge of the photo (table, shadow of the sheet edge)
     const edge = (c) => c.x0 <= 1 || c.y0 <= 1 || c.x1 >= w - 2 || c.y1 >= h - 2;
     const comps = all.filter((c) => c.area >= 8 && c.y1 - c.y0 < h * 0.25 && c.x1 - c.x0 < w * 0.3 && !(edge(c) && c.area > 60));
     if (!comps.length) return { w, h, al, lab, lines: [] };
     const big = comps.filter((c) => c.area >= 20);
     const mh = AS.median((big.length ? big : comps).map((c) => c.y1 - c.y0 + 1));
 
-    // centro de tinta de cada mancha y perfil horizontal de tinta por franjas verticales
+    // ink centre of each blob and horizontal ink profile by vertical strips
     const S = Math.max(4, Math.min(12, Math.round(w / (mh * 10)))), SW = w / S;
     const keep = new Uint8Array(all.length + 1);
     for (const c of comps) keep[c.id] = 1;
@@ -179,16 +179,16 @@
     };
     const rad = Math.max(2, Math.round(mh * 0.3));
     const sp = prof.map((p) => smooth(smooth(p, rad), rad));
-    // separación típica entre renglones (autocorrelación de los perfiles)
+    // typical distance between lines (autocorrelation of the profiles)
     let P = mh * 2, bestAc = -Infinity;
     for (let lag = Math.round(mh * 1.1); lag <= Math.round(mh * 5); lag++) {
       let ac = 0;
       for (const p of sp) { for (let y = 0; y + lag < h; y += 2) ac += p[y] * p[y + lag]; }
-      // se favorece un poco el primer máximo (evita tomar el doble de la separación)
+      // the first maximum is favoured a little (avoids picking twice the distance)
       ac /= Math.pow(lag, 0.15);
       if (ac > bestAc) { bestAc = ac; P = lag; }
     }
-    // picos de tinta en cada franja = centros de renglón
+    // ink peaks in each strip = line centres
     const peaks = sp.map((p) => {
       let mx = 0; for (let y = 0; y < h; y++) if (p[y] > mx) mx = p[y];
       const win = Math.max(2, Math.round(P * 0.35)), out = [];
@@ -200,7 +200,7 @@
       }
       return out;
     });
-    // une los picos de franja en franja siguiendo la inclinación de cada renglón
+    // joins the peaks strip by strip, following the slope of each line
     let tracks = [];
     for (let s = 0; s < S; s++) {
       const xs = (s + 0.5) * SW, used = new Set();
@@ -225,7 +225,7 @@
       for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); }
       return pts[pts.length - 1][1];
     };
-    // une trozos del mismo renglón separados por un hueco grande
+    // joins pieces of the same line separated by a big gap
     tracks.sort((a, b) => a.pts[0][0] - b.pts[0][0]);
     for (let changed = true; changed; ) {
       changed = false;
@@ -237,7 +237,7 @@
           }
         }
     }
-    // cada mancha va al renglón que pasa más cerca de su centro de tinta
+    // each blob goes to the line that passes closest to its ink centre
     const lines = tracks.map((tr) => ({ pts: tr.pts, comps: [] }));
     for (const c of comps) {
       let best = null, bd = Infinity;
@@ -247,7 +247,7 @@
     let lns = lines.filter((L) => L.comps.length >= 2 || L.comps.some((c) => c.area >= 20));
     lns.sort((a, b) => yAt(a.pts, w / 2) - yAt(b.pts, w / 2));
 
-    // ¿boca abajo? los puntos de las íes y las tildes quedan por encima del renglón; si salen por debajo, se gira
+    // upside down? dots on the i's and accents sit above the line; if they come out below, it is rotated
     if (!girada) {
       let above = 0, below = 0;
       for (const L of lns)
@@ -286,7 +286,7 @@
       }
       if (groups.length) out.push({ cands: groups, pts: L.pts });
     }
-    // separa palabras: hueco grande entre candidatos
+    // separates words: big gap between candidates
     for (const L of out) {
       const gaps = L.cands.slice(1).map((c, i) => c.x0 - L.cands[i].x1);
       const mg = AS.median(gaps.filter((g) => g > 0)) || mh * 0.3;
@@ -295,7 +295,7 @@
     return { w, h, al, lab, lines: out, scale: G.scale, src, pitch: P, yAt };
   };
 
-  /* guarda la máscara de cada candidato y libera los mapas grandes (para poder tener varias fotos a la vez) */
+  /* keeps the mask of each candidate and frees the big maps (so several photos can be open at once) */
   AS.compactSeg = (seg) => {
     for (const L of seg.lines)
       for (const c of L.cands) {
@@ -308,7 +308,7 @@
     return seg;
   };
 
-  /* parte un recuadro que contiene 2-3 letras pegadas por los "valles" de tinta */
+  /* splits a box containing 2-3 joined letters at the ink "valleys" */
   AS.splitCand = (c, n) => {
     const m = c.mask, w = m.width, h = m.height, d = AS.ctx(m).getImageData(0, 0, w, h).data;
     const col = new Float32Array(w);
@@ -334,7 +334,7 @@
     return parts;
   };
 
-  /* une varios recuadros (una letra detectada en trozos) */
+  /* joins several boxes (a letter detected in pieces) */
   AS.mergeCands = (list) => {
     if (list.length === 1) return list[0];
     const ux0 = Math.min(...list.map((c) => c.mx0)), uy0 = Math.min(...list.map((c) => c.my0));
@@ -348,8 +348,8 @@
     };
   };
 
-  /* empareja el texto leído con los recuadros detectados (programación dinámica por anchuras).
-     Devuelve un valor por recuadro: '' (descartar), '+' (une con el anterior), 1-3 caracteres. */
+  /* matches the text read with the detected boxes (dynamic programming by widths).
+     Returns one value per box: '' (discard), '+' (joins with the previous one), 1-3 characters. */
   const REL = (ch) =>
     /[iljí.,;:!¡'"|()1]/.test(ch) ? 0.42 : /[tfr\-]/.test(ch) ? 0.62 : /[mwMW]/.test(ch) ? 1.45 : /[A-ZÁÉÍÓÚÑ]/.test(ch) ? 1.12 : 1;
   function alignSeg(chars, cands) {
@@ -376,10 +376,10 @@
           if (i + 1 < n) relax(i, j, i + 2, j + 1, wc(w, REL(chars[i]) + REL(chars[i + 1])) + 0.7, 2);
           if (i + 2 < n) relax(i, j, i + 3, j + 1, wc(w, REL(chars[i]) + REL(chars[i + 1]) + REL(chars[i + 2])) + 1.3, 3);
           if (j + 1 < m) {
-            // un punto, tilde o trocito pegado a su letra (i, j, ñ…) se une casi gratis
+            // a dot, accent or small piece next to its letter (i, j, ñ…) joins almost for free
             const a = cands[j], b = cands[j + 1], gap = b.x0 - a.x1;
             const tiny = (c) => c.x1 - c.x0 + 1 < medW * 0.5 && c.y1 - c.y0 + 1 < medH * 0.45;
-            // el punto va con la letra que tiene más cerca (distancia de su centro a cada letra), no con la vecina
+            // the dot goes with the letter closest to it (distance from its centre to each letter), not with the neighbour
             const dist = (t, c) => { const x = (t.x0 + t.x1) / 2; return x < c.x0 ? c.x0 - x : x > c.x1 ? x - c.x1 : 0; };
             const nearest = tiny(b)
               ? !cands[j + 2] || cands[j + 2].spaceBefore || dist(b, a) <= dist(b, cands[j + 2])
@@ -402,7 +402,7 @@
     }
     return { vals, cost: dp[n][m] / Math.max(n, m) };
   }
-  /* text: lo que leyó la IA para un trozo; cands: sus recuadros en orden */
+  /* text: what the AI read for a piece; cands: its boxes in order */
   AS.alignText = (text, cands) => {
     const t = (text || '').normalize('NFC').trim();
     const words = t.split(/\s+/).filter(Boolean).map((w) => [...w]);
@@ -411,7 +411,7 @@
     const out = cands.map(() => '');
     const apply = (chars, idx) => {
       const r = alignSeg(chars, idx.map((i) => cands[i]));
-      // si el encaje es malo, mejor no etiquetar que etiquetar mal
+      // if the fit is bad, better no label than a wrong one
       if (r.cost > 0.75) return 0;
       r.vals.forEach((v, k) => (out[idx[k]] = v));
       return 1;
@@ -431,7 +431,7 @@
     return { mask, x0, y0 };
   };
 
-  /* convierte candidatos etiquetados en glifos, estimando línea base y tamaño por renglón */
+  /* turns labelled candidates into glyphs, estimating baseline and size per line */
   AS.notesToGlyphs = (seg, labeled /* [{li, c, ch}] */) => {
     const byLine = new Map();
     for (const it of labeled) {
@@ -448,7 +448,7 @@
     const global = est(labeled) || AS.median(labeled.map((i) => i.c.y1 - i.c.y0 + 1)) / 0.7;
     const out = [];
     for (const items of byLine.values()) {
-      // línea base como recta (Theil-Sen): aguanta renglones torcidos y letras sueltas raras
+      // baseline as a straight line (Theil-Sen): copes with crooked lines and odd stray letters
       const feet = items.filter((i) => !AS.DESC.includes(i.ch) && !AS.CHARS.punct.includes(i.ch)).map((i) => [(i.c.x0 + i.c.x1) / 2, i.c.y1]);
       const pts = feet.length ? feet : items.map((i) => [(i.c.x0 + i.c.x1) / 2, i.c.y1]);
       let slope = 0;
@@ -470,7 +470,7 @@
     return out;
   };
 
-  /* ---------- lienzo de dibujo ---------- */
+  /* ---------- drawing canvas ---------- */
   AS.PAD = { size: 300, cap: 66, xh: 141, base: 216, desc: 285, em: 150 };
   AS.drawnGlyph = (ch, strokes) => {
     const P = AS.PAD, r = 0.03;
@@ -502,7 +502,7 @@
     });
   };
 
-  /* ---------- letra de muestra (para lo que aún no has capturado) ---------- */
+  /* ---------- sample letters (for what hasn't been captured yet) ---------- */
   const demo = new Map();
   AS.DEMO_FONT = "'Caveat', 'Segoe Print', 'Bradley Hand', cursive";
   AS.resetDemo = () => demo.clear();

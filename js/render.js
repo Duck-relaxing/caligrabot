@@ -1,8 +1,8 @@
-/* Caligrabot · maquetación, papel, tinta y exportación (PNG, PDF, SVG, G-code) */
+/* Caligrabot · layout, paper, ink and export (PNG, PDF, SVG, G-code) */
 'use strict';
 (function () {
   const AS = window.AS;
-  AS.PAGE = { W: 1240, H: 1754 }; // A4 a 150 ppp
+  AS.PAGE = { W: 1240, H: 1754 }; // A4 at 150 dpi
 
   const geo = (set) => {
     const W = set.W || AS.PAGE.W, H = set.H || AS.PAGE.H, em = set.size, lh = em * set.lh;
@@ -12,7 +12,7 @@
     return { W, H, em, lh, top, left, right, maxLines };
   };
 
-  /* línea a mano alzada entre dos puntos */
+  /* freehand line between two points */
   function wobble(x0, y0, x1, y1, amp, rnd) {
     const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L / 14));
     const nx = -(y1 - y0) / (L || 1), ny = (x1 - x0) / (L || 1), pts = [];
@@ -32,10 +32,10 @@
     for (let i = 0; i < s.length; i++) {
       if (s.startsWith('~~', i)) { del = del ? null : {}; i++; continue; }
       if (s.startsWith('^^', i)) { ins = !ins; i++; continue; }
-      // $…$ es una fórmula. Un precio (5$ o $5 y $6) se queda como está
+      // $…$ is a formula. A price (5$ or $5 and $6) stays as it is
       const mt = s[i] === '$' && /^\$(?!\s)([^$\n]*[^\s$])\$(?!\d)/.exec(s.slice(i));
       if (mt) { out.push({ c: '', hl, acc, del, mat: AS.leerFormula(mt[1]) }); i += mt[0].length - 1; continue; }
-      // H_{2}O y x^{2}: subíndices y exponentes (también vale escribir ₂ o ²)
+      // H_{2}O and x^{2}: subscripts and superscripts (typing ₂ or ² also works)
       const ix = /^([_^])\{([^}\n]{1,24})\}/.exec(s.slice(i, i + 28));
       if (ix) { for (const c of ix[2]) out.push({ c, hl, acc, del, ins, idx: ix[1] === '^' ? 1 : -1 }); i += ix[0].length - 1; continue; }
       const fr = { '½': '12', '¼': '14', '¾': '34', '⅓': '13', '⅔': '23' }[s[i]];
@@ -72,11 +72,11 @@
     return B;
   };
 
-  /* ---------- opciones de realismo (0-100). Sin tocar: 50 = como siempre, 0 = nada ---------- */
+  /* ---------- realism options (0-100). Untouched: 50 = as always, 0 = none ---------- */
   AS.OPC = {
     pulir: 60, optico: 85,
     tamV: 50, girV: 50, baseV: 50, espV: 50, torcV: 50, margV: 50, cansa: 0, sepL: 50, sepP: 50,
-    mI: 27, mD: 15, mS: 25, mF: 15, margT: 0, margD: 0, margA: 0, // márgenes en mm y sus irregularidades
+    mI: 27, mD: 15, mS: 25, mF: 15, margT: 0, margD: 0, margA: 0, // margins in mm and how uneven they are
     tach: 0, repa: 0, enci: 0, tipex: 0, tildes: 0, tipoTach: 'mezcla',
     boli: 'boli', grosor: 50, presion: 50, seco: 0, manchas: 0, borron: 0,
     garab: 0, arrugas: 0, agujeros: false, doblez: false, cafe: false, dorso: false, acabado: 'limpio'
@@ -85,7 +85,7 @@
   const exp = (set) => ({ ...AS.XDEF, ...(set.op?.x || {}) });
 
   const CONFUNDE = { b: 'v', v: 'b', g: 'j', j: 'g', c: 's', s: 'c', z: 's', m: 'n', n: 'm', a: 'e', e: 'a', o: 'u', u: 'o', i: 'e', l: 'r', r: 'l', d: 't', t: 'd', p: 'q', q: 'p', y: 'i' };
-  /* una palabra mal escrita como la escribiría alguien con prisa. P = pesos de cada clase de error */
+  /* a misspelt word the way someone in a hurry would write it. P = weights of each kind of mistake */
   const equivocar = (w, sig, rnd, P = AS.XDEF.pE, pares = CONFUNDE) => {
     const L = w.replace(/[^\p{L}]/gu, ''), n = L.length, tot = Object.values(P).reduce((a, b) => a + b, 0), k = rnd() * tot;
     const a1 = P.adelanta, a2 = a1 + P.medias, a3 = a2 + P.orden, a4 = a3 + P.come, a5 = a4 + P.confunde;
@@ -101,7 +101,7 @@
     }
     return P.repite ? L.slice(0, i) + (L[i] || '') + L.slice(i) : '';
   };
-  /* cada cuántas palabras pasa algo: según el deslizador (v) o, si se pide, un número exacto por cada 100 (n) */
+  /* how many words go by between events: from the slider (v) or, if asked for, an exact number per 100 (n) */
   const ritmo = (v, rnd, k = 1, n = 0, irreg = 0.5) => {
     if (!v && !n) return () => false;
     const cada = n ? 100 / n : (7 + 140 * Math.pow(1 - v / 100, 2.4)) * k, sig = () => cada * (1 - irreg + 2 * irreg * rnd());
@@ -109,7 +109,7 @@
     return () => { if (--falta > 0) return false; falta = (n ? falta : 0) + sig(); return true; };
   };
 
-  /* trazos de un tachón entre x0 y x1 sobre el renglón y. X = ajustes de experto */
+  /* strokes of a cross-out between x0 and x1 on line y. X = expert settings */
   const tachon = (AS.tachon = (tipo, x0, x1, y, em, rnd, X = AS.XDEF) => {
     const sale = X.tSale / 100, tb = X.tOnda / 100;
     y -= (X.tAlto / 100) * em;
@@ -137,12 +137,12 @@
       const n = Math.max(3, Math.round(W / (em * 0.2)));
       for (let i = 0; i < n; i++) { const c = x0 + (W * (i + 0.5)) / n + J() * a; out.push({ pts: wobble(c - em * 0.14, y + em * (0.03 + rnd() * 0.06), c + em * 0.14, y - em * (0.5 + rnd() * 0.12), 0.5 * tb, rnd), w: 0.07 }); }
     } else if (tipo === 'bloque') {
-      // una sola línea que va y viene hasta taparlo todo
+      // a single line going back and forth until everything is covered
       const pts = [], n = 9;
       for (let i = 0; i <= n; i++) { const h = y - em * 0.56 + (em * 0.62 * i) / n; for (const q of i % 2 ? [1, 0.66, 0.33, 0] : [0, 0.33, 0.66, 1]) pts.push([x0 - b + (W + 2 * b) * q + J() * a * 0.6, h + J() * a * 0.35]); }
       out.push({ pts, w: 0.105 });
     } else {
-      // garabato: vaivén denso que casi no deja leer
+      // scribble: dense back-and-forth that is almost unreadable
       for (let v = 0; v < 2; v++) {
         const pts = [], paso = em * (0.075 + rnd() * 0.035), n = Math.max(6, Math.ceil(W / paso));
         for (let i = 0; i <= n; i++) pts.push([x0 - b + (W + 2 * b) * (i / n) + (i % 2 ? em * 0.12 : 0) * (v ? -1 : 1), (i % 2 ? y - em * (0.5 + rnd() * 0.16) : y + em * (0.02 + rnd() * 0.1))]);
@@ -151,12 +151,12 @@
     }
     return out;
   });
-  /* un tachón dibujado o escaneado por ti. En x, 0-1 es lo que ocupa la palabra; en y, alturas de letra desde el renglón */
+  /* a cross-out drawn or scanned by the user. In x, 0-1 is the space the word takes; in y, letter heights from the line */
   const tachonPropio = (AS.tachonPropio = (p, x0, x1, y, em, rnd, X, item) => {
     const W = x1 - x0, n = p.modo === 'repite' ? Math.max(1, Math.round(W / (p.nat * em))) : 1, w = W / n, alt = p.alt / 100, tb = X.tOnda / 100, out = [];
     y -= (X.tAlto / 100) * em;
     for (let i = 0; i < n; i++) {
-      // cada vez sale un poco distinto, como al hacerlo a mano
+      // each time it comes out a little different, as when done by hand
       const dy = (rnd() - 0.5) * em * 0.08 * tb, e = 1 + (rnd() - 0.5) * 0.12 * tb, inc = (rnd() - 0.5) * 0.05 * tb, X0 = x0 + i * w;
       const f = ([a, b]) => [X0 + a * w, y + dy + (-0.27 + (b + 0.27) * alt * e) * em + (a - 0.5) * inc * w];
       if (p._c) { const [ax, ay] = f([p.img.x, p.img.y]), [bx, by] = f([p.img.x + p.img.w, p.img.y + p.img.h]); out.push({ t: 'im', p, x: ax, y: ay, w: bx - ax, h: by - ay, color: item.color, a: item.a }); }
@@ -165,7 +165,7 @@
     return out;
   });
 
-  /* dibujitos de aburrimiento para los márgenes: polilíneas en una caja de -1 a 1 */
+  /* bored doodles for the margins: polylines in a box from -1 to 1 */
   const GARABATOS = AS.GARABATOS = [
     (r) => [Array.from({ length: 6 }, (_, i) => { const a = -Math.PI / 2 + (i * 4 * Math.PI) / 5; return [Math.cos(a), Math.sin(a)]; })],
     (r) => [Array.from({ length: 60 }, (_, i) => [Math.cos(i / 4) * (i / 60), Math.sin(i / 4) * (i / 60)])],
@@ -178,28 +178,28 @@
     (r) => [[[-0.4, -1], [-0.55, 1]], [[0.4, -1], [0.25, 1]], [[-1, -0.35], [1, -0.4]], [[-1, 0.35], [1, 0.3]], Array.from({ length: 10 }, (_, i) => [Math.cos(i / 1.4) * 0.22 - 0.05, Math.sin(i / 1.4) * 0.22]), [[0.5, 0.5], [0.9, 0.9]], [[0.9, 0.5], [0.5, 0.9]]]
   ];
 
-  /* Devuelve [{items:[...]}] — una entrada por página */
+  /* Returns [{items:[...]}] — one entry per page */
   AS.layout = (text, set, font) => {
     const G = geo(set), { H, em, lh, top, left, right, maxLines } = G;
     const rnd = AS.mulberry((set.seed || 1) * 9973 + 7 + (set.op?.x?.sem0 || 0) * 15485863), J = () => rnd() * 2 - 1, imp = set.imp;
-    // cada cosa con su propio azar: activar una no cambia las demás
+    // each thing with its own randomness: turning one on doesn't change the others
     const op = opc(set), X = exp(set), propios = set.propios || [], azar = (n) => AS.mulberry((set.seed || 1) * 7919 + n * 104729 + (X['sem' + n] || 0) * 15485863), rE = azar(1), rD = azar(2), rM = azar(3), rB = azar(4), JD = () => rD() * 2 - 1;
     const k50 = (v) => v / 50, kT = k50(op.tamV), kG = k50(op.girV), kB = k50(op.baseV), kE = k50(op.espV), kL = k50(op.torcV), kM = k50(op.margV);
     AS.hueco = X.hueco / 100;
     const espacio = (X.espPal / 100) * (0.55 + 0.9 * op.sepP / 100), aire = (op.sepL - 50) / 50 * 0.09 + X.espLet / 100, gros = 1 + (op.grosor - 50) / 50 * (op.grosor > 50 ? 0.9 : 0.5);
     const pautado = ['rayado', 'cuadriculado', 'milimetrado'].includes(set.paper);
     const irr = X.ritmoAz / 100, tocaTachar = ritmo(op.tach, rE, 1, X.nTach, irr), tocaTipex = ritmo(op.tipex, rE, 1.3, X.nTipex, irr), tocaEncima = ritmo(op.enci, rE, 1.4, X.nEnci, irr), tocaRepasar = ritmo(op.repa, rE, 0.8, X.nRepa, irr);
-    // qué tachón toca: los de siempre y los tuyos, según su porcentaje
+    // which cross-out comes next: the built-in ones and the user's, by their percentage
     const pesosT = { ...X.pT }, mios = new Map(propios.map((p) => ['p:' + p.id, p]));
     for (const p of propios) if (p.clase === 'tach') pesosT['p:' + p.id] = p.p;
     const queTachon = () => (op.tipoTach === 'mezcla' ? AS.sortear(pesosT, rE()) || 'raya' : op.tipoTach);
     const bolsa = (s) => new Set(s.toLowerCase().split(/[\s,;]+/).filter(Boolean)), siempre = bolsa(X.siempre), nunca = bolsa(X.nunca);
     const pares = X.pares.trim() ? {} : CONFUNDE;
     if (pares !== CONFUNDE) for (const q of X.pares.toLowerCase().split(/[\s,;]+/)) { const [a, b] = [...q.replace(/[^\p{L}]/gu, '')]; if (a && b) { pares[a] = b; pares[b] ||= a; } }
-    // reglas letra a letra
+    // letter-by-letter rules
     const rL = azar(5), reglas = new Map(), medias = new Map(), fx = X.ancho / 100;
     for (const q of X.reglas) if (!q.off) for (const c of new Set(q.l.replace(/\s/g, ''))) { if (!reglas.has(c)) reglas.set(c, []); reglas.get(c).push(q); }
-    /* lo que una letra ensancha de media por sus reglas, para calcular dónde cortar el renglón */
+    /* how much wider a letter gets on average because of its rules, to work out where to break the line */
     const media = (c) => {
       let m = medias.get(c);
       if (!m) {
@@ -210,7 +210,7 @@
       return m;
     };
     const RECTA = { y: 0, s: 1, sx: fx, rot: 0, k: 0, izq: 0, der: 0, a: 1, az: 1, color: '' };
-    /* pos: 0 principio de palabra, 1 en medio, 2 final, 3 letra suelta */
+    /* pos: 0 start of word, 1 middle, 2 end, 3 single letter */
     const ajuste = (c, pos) => {
       const l = reglas.get(c);
       if (!l) return RECTA;
@@ -230,22 +230,22 @@
     let page, ln = -1;
     const newPage = () => {
       page = { items: [], hl: [] }; pages.push(page); ln = -1;
-      // no todas las hojas empiezan ni acaban a la misma altura (en papel con renglones, se saltan renglones enteros)
+      // not every sheet starts or ends at the same height (on lined paper, whole lines are skipped)
       const v = op.margA / 100, tope = Math.min(X.mAlt, maxLines * (X.mAlt > 4 ? 0.4 : 0.15)), baja = v * rB() * tope, acaba = v * rB() * tope;
       page.dy = lh * (pautado ? Math.round(baja) : baja * 1.2 - v * 0.8);
       page.max = Math.max(3, maxLines - Math.ceil(Math.max(0, page.dy) / lh) - Math.round(acaba));
-      // hacia dónde se va torciendo el margen en esta hoja: casi siempre hacia dentro, y con algo de curva
+      // which way the margin drifts on this sheet: almost always inwards, and with a slight curve
       page.giro = (rB() < X.mDentro / 100 ? 1 : -0.55) * (0.65 + rB() * 0.35); page.curva = 0.7 + rB() * 1.1; page.onda = rB() * 6.28;
     };
     const mm = G.W / 210;
-    /* cuánto entra cada renglón por la izquierda y cuánto le falta (o le sobra) para llegar al borde derecho */
+    /* how far in each line starts on the left and how much it falls short of (or runs over) the right edge */
     const bordes = (i) => {
       const f = Math.min(1, Math.max(0, i) / Math.max(8, page.max - 1)), T = op.margT / 100, D = op.margD / 100;
       let izq = T * mm * (X.mGiro * page.giro * Math.pow(f, page.curva) + 3 * Math.sin(f * 7 + page.onda));
       const V = Math.max(0, op.margV - 50) / 50;
-      if (V) izq += V * mm * (rB() < X.mIzqP / 100 ? X.mIzqG * rB() : X.mIzq * (rB() - 0.35)); // cada renglón arranca donde cae la mano
+      if (V) izq += V * mm * (rB() < X.mIzqP / 100 ? X.mIzqG * rB() : X.mIzq * (rB() - 0.35)); // each line starts wherever the hand lands
       let der = 0;
-      if (D) der = rB() < X.mDerP / 100 ? -D * mm * X.mDerS * rB() : D * mm * X.mDerC * Math.pow(rB(), 1.6); // a veces se pasa; casi siempre se queda corto
+      if (D) der = rB() < X.mDerP / 100 ? -D * mm * X.mDerS * rB() : D * mm * X.mDerC * Math.pow(rB(), 1.6); // sometimes it runs over; it almost always falls short
       izq = Math.max(5 * mm - left, Math.min((right - left) * 0.3, izq));
       der = Math.max(right - (G.W - 4.5 * mm), Math.min((right - left) * 0.35, der));
       return { izq, der };
@@ -260,20 +260,20 @@
 
     const fP = op.pulir / 100, optico = op.optico / 100, listas = new Map(), hechas = new Set();
     const gRef = Object.keys(font.glyphs).length ? AS.referencia(font).grosor : 0.085;
-    /* tam = tamaño respecto al texto normal: en títulos y exponentes el boli es el mismo, así que el trazo no crece ni mengua del todo */
+    /* tam = size relative to normal text: in titles and superscripts the pen is the same, so the stroke doesn't fully grow or shrink */
     const variants = (c, tam = 1) => {
       const kt = c + '|' + Math.round(tam * 10);
       let v = listas.get(kt);
       if (v) return v;
       v = font.glyphs[c] || [];
-      // reglas letra a letra: usar solo ciertas versiones y cambiar el grosor
+      // letter-by-letter rules: use only certain versions and change the thickness
       let masG = 0, elegidas = null;
       for (const q of reglas.get(c) || []) { masG += q.g; const n = (q.vers.match(/\d+/g) || []).map(Number); if (n.length) elegidas = n; }
       if (elegidas) { const l = v.filter((_, i) => elegidas.includes(i + 1)); if (l.length) v = l; }
       else if (X.nVers) v = v.slice(0, X.nVers);
-      // las versiones que la revisión marca como sospechosas no se usan si hay otras
+      // versions the review marks as suspicious aren't used if there are others
       if (!elegidas && v.length > 3 && font._dudosas && fP) { const l = v.filter((g) => !font._dudosas.has(g)); if (l.length >= 3) v = l; }
-      // si todas las que hay son sospechosas (una «k» que en realidad es una «r»), mejor una hecha con tu trazo
+      // if all of them are suspicious (a "k" that is really an "r"), better one made with the user's stroke
       if (!v.length || (!elegidas && fP && font._dudosas && v.every((g) => font._dudosas.has(g)))) { const h = AS.completar(c, font); if (h.length) { v = h; hechas.add(c); } }
       if (!v.length) { v = AS.demoGlyphs(c); if (v.length) missing.add(c); }
       const extra = ((op.grosor - 50) / 50) * (op.grosor > 50 ? 0.034 : 0.02) + (tam === 1 ? 0 : (gRef / 2) * (1 / tam - 1) * 0.75) + masG * 0.0004;
@@ -288,7 +288,7 @@
       return ((v.length ? v.reduce((a, g) => a + g.adv, 0) / v.length : 0.4) + aire + apr) * m.f + m.mas;
     };
 
-    // no repite la misma versión de una letra dos veces seguidas: es lo que más delata a una fuente
+    // never the same version of a letter twice in a row: that's what gives a font away most
     const ultima = new Map();
     const elegir = (c, v) => {
       const n = Math.min(X.noRep, v.length - 1), u = ultima.get(c) || [];
@@ -299,7 +299,7 @@
       return v[i];
     };
     const escribible = (s) => [...s].every((c) => variants(c).length);
-    /* mete equivocaciones entre las palabras de un párrafo */
+    /* puts mistakes among the words of a paragraph */
     const accidentes = (words, frec) => {
       const out = [], txt = (w) => (w || []).map((q) => q.c).join('');
       words.forEach((w, i) => {
@@ -308,7 +308,7 @@
         const como = (m) => [...m].map((c) => ({ c, hl: false, acc: base.acc }));
         const w0 = s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), fallar = (sig) => {
           let mal = equivocar(s, sig, rE, X.pE, pares);
-          // con una cantidad exacta pedida, se insiste hasta que salga algo distinto
+          // when an exact amount is requested, it keeps trying until something different comes out
           if (X.nTach || X.nTipex || siempre.size) for (let q = 0; q < 6 && (!mal || mal === s); q++) mal = equivocar(s, sig, rE, X.pE, pares);
           return mal;
         };
@@ -335,7 +335,7 @@
 
     const ink = set.color, title = set.titleColor;
 
-    /* coloca un párrafo; devuelve [{y, x0, x1, page}] por renglón */
+    /* lays out a paragraph; returns [{y, x0, x1, page}] per line */
     const paragraph = (chars, o) => {
       const sc = o.scale || 1, indent = o.indent || 0, hang = o.hang ?? indent, width = (o.right ?? right) - left;
       const words = [];
@@ -347,7 +347,7 @@
       if (w.length) words.push(w);
       if (!words.length) return [];
       words.splice(0, words.length, ...accidentes(words, o.frec ?? 1));
-      // las fórmulas se miden una vez; si no caben en un renglón, se parten por sus signos
+      // formulas are measured once; if they don't fit on one line, they are split at their signs
       const colocar = (arbol) => AS.colocarFormula(arbol, sc * em, advOf, X.idxTam / 100), max0 = width - Math.max(indent, hang) - em * 0.6;
       for (let i = 0; i < words.length; i++) {
         const wd = words[i], k = wd.findIndex((q) => q.mat && !q.caja);
@@ -363,17 +363,17 @@
       const wWidth = (wd) => wd.reduce((a, ch) => a + (ch.caja ? ch.caja.w + 0.06 * em : advOf(ch.c) * sc * em * (ch.idx ? X.idxTam / 100 : 1)), 0);
       const lines = [];
       let cur = [], cw = 0, first = true;
-      // dentro de un recuadro todos los renglones se corren lo mismo que su marco
+      // inside a box all the lines shift by the same amount as its frame
       const borde = () => { const b = bordes((ln + 1 + lines.length) % page.max); return o.recuadro ? { izq: o.corre, der: Math.max(0, b.der) } : b; };
       let bd = borde();
       const avail = () => width - (first ? indent : hang) - bd.izq - bd.der;
       const cerrar = (w) => { lines.push({ words: w, ind: (first ? indent : hang) + bd.izq, izq: bd.izq, der: bd.der }); first = false; bd = borde(); };
       for (const wd of words) {
-        if (wd[0].ins && !cur.length) wd.forEach((q) => (q.ins = false)); // al principio del renglón se escribe normal
+        if (wd[0].ins && !cur.length) wd.forEach((q) => (q.ins = false)); // the start of the line is written normally
         const ww = wd[0].ins ? 0.2 * em : wWidth(wd), sp = hueco(wd);
         if (cur.length && !wd[0].ins && cw + sp + ww > avail()) { cerrar(cur); cur = []; cw = 0; }
         if (!cur.length && ww > avail() && !wd.some((q) => q.mat)) {
-          // palabra más larga que el renglón: se corta
+          // word longer than the line: it is cut
           let part = [], pw = 0;
           for (const ch of wd) {
             const a = advOf(ch.c) * sc * em * (ch.idx ? X.idxTam / 100 : 1);
@@ -390,14 +390,14 @@
 
       const res = [];
       for (const Lw of lines) {
-        // una fracción o una raíz grande piden más sitio: se saltan renglones por arriba y por abajo, sin partirla entre dos hojas
+        // a big fraction or root needs more room: lines are skipped above and below, without splitting it between two sheets
         const cajas = Lw.words.flat().filter((q) => q.caja).map((q) => q.caja), arr = Math.max(0, ...cajas.map((b) => b.a)), aba = Math.max(0, ...cajas.map((b) => b.d));
         const mas = Math.max(0, Math.ceil((arr - lh * 0.86) / lh)), menos = Math.max(0, Math.ceil((aba - lh * 0.3) / lh));
         if (mas + menos && ln + 1 + mas + menos >= page.max && ln > 0) newPage();
         for (let q = 0; q < mas; q++) take();
         const y = take();
         const can = cansancio(), fT = kT * can, fG = kG * can, fB = kB * can, fE = kE * can;
-        // los renglones vecinos se tuercen parecido, como al ir bajando la mano
+        // neighbouring lines tilt in a similar way, as when the hand moves down
         const slope = (pendAnt = pendAnt * (X.memR / 100) * Math.min(1, kL) + J() * imp * (X.aSlope / 100) * kL * can), amp = imp * (X.aOnda / 100) * em * (0.4 + 0.6 * kL) * can, ph = rnd() * 6.28;
         const flota = JD() * imp * lh * (pautado ? 0.02 : 0.07) * kL * (X.aFlota / 100) - (X.subir / 100) * em;
         margen = Math.max(0, Math.min(em * 1.3 * Math.sqrt(kM), margen * 0.8 + JD() * imp * em * 0.55 * Math.max(0, kM - 0.5)));
@@ -407,8 +407,8 @@
           x += Math.max(0, width - Lw.der - x - lin) * (o.al === 'c' ? 0.5 : 1);
         }
         const x0 = left + x;
-        // si no va a caber, aprieta un poco la letra, como hace cualquiera al llegar al borde
-        // (se recalcula en cada palabra con lo que queda)
+        // if it isn't going to fit, the letters are squeezed a little, as anyone does on reaching the edge
+        // (recalculated at each word with what is left)
         let cabe = 1;
         const tope = Math.min(width - Lw.der + em * 0.3, G.W - 3.5 * mm - left);
         const quedan = Lw.words.map((wd, i) => (wd[0].ins ? em * 0.05 : Math.max(wWidth(wd), wd.debajo ? wWidth(wd.debajo) : 0)) + (i ? hueco(wd) : 0));
@@ -416,7 +416,7 @@
         const apretar = (i, px) => (cabe = Math.max(1 - X.apMin / 100, Math.min(1, (tope - px) / (quedan[i] * (1 + 0.03 * imp * (kE + kT) / 2)))));
         let hlStart = null;
         const alt = (px) => flota + slope * px + amp * Math.sin(px / (em * (X.lOnda / 6.25)) + ph);
-        // tachones: un trazo por cada grupo seguido de letras tachadas
+        // cross-outs: one stroke for each run of crossed-out letters
         let delIni = null, delId = null;
         const flushDel = (endX) => {
           if (!delId) return;
@@ -436,8 +436,8 @@
             if (!(wd[0].hl && hlStart !== null)) flushHl(x);
             x += spc;
           }
-          /* una letra; devuelve lo que avanza */
-          let ant = null; // letra anterior de la palabra, para ajustar el hueco entre las dos
+          /* one letter; returns how far it advances */
+          let ant = null; // previous letter of the word, to adjust the gap between the two
           const letra = (c, col, px, py, esc, extra = {}, fija = false, pos = 1) => {
             const v = variants(c, Math.round((esc / em) * 10) / 10);
             if (!v.length) return 0.4 * esc;
@@ -459,12 +459,12 @@
           };
           const col = (ch) => (ch.acc ? set.accent : o.color), sitio = (i, n) => (n === 1 ? 3 : i === 0 ? 0 : i === n - 1 ? 2 : 1);
           if (wd[0].ins) {
-            // palabra olvidada: se mete encima, con su marca
+            // forgotten word: it is squeezed in above, with its mark
             const e = sc * em * (X.enciTam / 100), an = wd.reduce((a, ch) => a + advOf(ch.c) * e, 0), yy = alt(x);
             let px = Math.max(0, Math.min(right - left - an, x - an / 2));
             const pm = left + x - espacio * em * 0.2;
             ant = null;
-            // la marca: dos trazos en pico, uno solo, o nada
+            // the mark: two strokes making a point, just one, or nothing
             const pico = [[pm - em * 0.17, y + yy + em * 0.1, pm, y + yy - em * 0.3], [pm, y + yy - em * 0.3, pm + em * 0.15, y + yy + em * 0.1]];
             const marca = { pico, uve: pico.map(([a, b, c, d]) => [a, 2 * (y + yy - em * 0.55) - b, c, 2 * (y + yy - em * 0.55) - d]), raya: [[pm - em * 0.05, y + yy + em * 0.12, pm + em * 0.05, y + yy - em * 0.55]], nada: [] }[X.enciMarca];
             for (const q of marca) page.items.push({ t: 'line', pts: wobble(...q, 0.6, rE), color: o.color, w: em * 0.065 * gros });
@@ -473,7 +473,7 @@
             return;
           }
           if (wd.debajo) {
-            // típex: lo mal escrito, la mancha blanca y encima lo bueno
+            // correction fluid: the mistake, the white patch and the right text on top
             let px = x;
             wd.debajo.forEach((ch, i) => (px += letra(ch.c, col(ch), px, alt(px), sc * em, { tapado: true }, false, sitio(i, wd.debajo.length))));
             ant = null;
@@ -492,14 +492,14 @@
             if (ch.del && !delId) { delId = ch.del; delIni = x; }
             if (ch.repaso) { letra(ch.repaso, col(ch), x + JD() * em * 0.02 * rm, alt(x), sc * em, {}, true, pos); letra(ch.c, col(ch), x + JD() * em * 0.025 * rm, alt(x) + JD() * em * 0.02 * rm, sc * em, {}, true, pos); }
             if (ch.caja) {
-              // fórmula: cada signo en su sitio y las rayas a pulso
+              // formula: each sign in its place and the bars freehand
               const yy = alt(x), cl = col(ch), W = ch.caja.w, fe = Math.min(1, cabe);
               for (const q of ch.caja.p) {
                 ant = null;
                 if (q.c) letra(q.c, cl, x + q.x * fe, yy + q.y, q.s, {}, true, 3);
                 else {
                   const pts = q.l.map(([a, b]) => [left + x + a * fe, y + yy + b]), rec = pts.length === 2, dib = [];
-                  // líneas rectas con temblor; las curvas, suavizadas
+                  // straight lines with a tremble; curves, smoothed
                   if (rec) dib.push(...wobble(...pts[0], ...pts[1], 0.3 + imp, rE));
                   else pts.forEach((a, i) => { if (i) { const b = pts[i - 1], n = Math.max(2, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / (em * 0.12))); for (let z = 1; z <= n; z++) dib.push([b[0] + ((a[0] - b[0]) * z) / n + (rE() - 0.5) * em * 0.02 * imp, b[1] + ((a[1] - b[1]) * z) / n + (rE() - 0.5) * em * 0.02 * imp]); } else dib.push(a); });
                   let v = dib;
@@ -566,7 +566,7 @@
           rows.push(...r);
         }
         skip();
-        // un recuadro por página que ocupe
+        // one box for each page it takes up
         const segs = new Map();
         for (const r of rows) { if (!segs.has(r.page)) segs.set(r.page, []); segs.get(r.page).push(r); }
         for (const [pg, ys] of segs) {
@@ -582,7 +582,7 @@
         continue;
       }
       if (b.t === 'num') {
-        // lista numerada o casilla: el resto de renglones se alinea con el texto, no con el número
+        // numbered list or checkbox: the other lines align with the text, not with the number
         const n = inline(b.n + ' '), hang = n.reduce((a, q) => a + advOf(q.c) * em, 0) + em * 0.08;
         paragraph([...n, ...inline(b.s)], { color: ink, hang });
         continue;
@@ -590,7 +590,7 @@
       paragraph(inline(b.s), { color: ink, al: b.al, ...(X.sangria && !b.al ? { indent: X.sangria * mm, hang: 0 } : {}) });
       for (let q = 0; q < X.parr; q++) skip();
     }
-    // garabatos en el margen, y manchas y borrones de la mano
+    // doodles in the margin, and blots and smudges from the hand
     const suyos = propios.filter((p) => p.clase === 'dib' && p.p > 0), tG = X.garT / 100, pD = { ...X.pD };
     for (const p of suyos) pD['p:' + p.id] = p.p;
     const comun = !suyos.length && !set.op?.x?.pD;
@@ -599,7 +599,7 @@
       const nG = Math.round((op.garab / 100) * X.garN * (0.7 + rM() * 0.6)) || (op.garab && !n ? 1 : 0), finY = pg.items.reduce((a, q) => Math.max(a, q.y ?? 0), top);
       for (let i = 0; i < nG; i++) {
         for (let intento = 0; intento < 12; intento++) {
-          // en el margen izquierdo, o abajo si queda hoja libre
+          // in the left margin, or at the bottom if there is free space
           const abajo = finY < H * 0.75 && rM() < X.garAb / 100, q = Math.min(H * 0.16, abajo ? em * (0.8 + rM() * 1.1) * tG : Math.min(left * 0.42, em * (0.6 + rM() * 0.6) * tG, tG === 1 ? left * 0.3 : Infinity));
           const cx = abajo ? left + q + rM() * (right - left - 2 * q) : Math.max(q + 8, (left - em * 0.6) * (0.3 + rM() * 0.4)), cy = abajo ? finY + lh * 1.6 + q + rM() * Math.max(1, H * 0.94 - finY - lh * 1.6 - 2 * q) : top + rM() * (H * 0.88 - top);
           if (usadas.some((u) => Math.hypot(u[0] - cx, u[1] - cy) < u[2] + q + em * 0.4)) continue;
@@ -636,7 +636,7 @@
     return pages;
   };
 
-  /* ---------- papel ---------- */
+  /* ---------- paper ---------- */
   const paperCache = new Map();
   AS.paper = (set, k = 1) => {
     const G = geo(set), Xp = exp(set), key = [k, set.paper, G.W, G.H, G.lh, G.top, G.left, G.maxLines, Xp.pColor, Xp.lColor, Xp.lFuerza, Xp.lGros, Xp.cuadro, Xp.mLinea, Xp.mColor, Xp.mPos].join('|');
@@ -644,7 +644,7 @@
     const c = AS.canvas(G.W * k, G.H * k), x = c.getContext('2d'), rnd = AS.mulberry(42);
     x.scale(k, k);
     const { W, H, lh, top, left } = G;
-    // color de una línea: el suyo o el elegido, con la fuerza elegida
+    // colour of a line: its own or the chosen one, with the chosen strength
     const tono = (r, g, b, a, hex = Xp.lColor, f = Xp.lFuerza / 100) => { if (hex) [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return `rgba(${r},${g},${b},${Math.min(1, a * f)})`; };
     const lg = Xp.lGros / 100;
     if (set.paper === 'pergamino') {
@@ -718,9 +718,9 @@
     return c;
   };
 
-  /* ---------- tinta ---------- */
+  /* ---------- ink ---------- */
   const tint = new Map();
-  /* letra teñida, con el grosor y el tipo de boli elegidos. Devuelve { c, m } (m = margen añadido en px) */
+  /* tinted letter, with the chosen thickness and type of pen. Returns { c, m } (m = added margin in px) */
   const tinted = (g, color, op) => {
     const gr = op && !g.pulida ? Math.round(op.grosor / 5) * 5 : 50, pl = op?.boli === 'pluma', ro = op?.boli === 'rotulador' ? 14 : 0;
     const k = g.id + color + gr + (pl ? 'p' : '') + ro;
@@ -729,13 +729,13 @@
       const gordo = Math.max(0, gr - 50) / 50 * 0.032 * g.ppe + ro / 50 * 0.032 * g.ppe, d = pl ? 0.02 * g.ppe + gordo : gordo, m = Math.ceil(d + 1);
       const c = AS.canvas(g.img.width + 2 * m, g.img.height + 2 * m), x = AS.ctx(c);
       if (d > 0.2) {
-        // pluma: engorda solo en diagonal, como un plumín plano; el resto, por igual
+        // fountain pen: it only thickens diagonally, like a flat nib; the rest, evenly
         const n = pl ? 5 : 8;
         for (let i = 0; i < n; i++) { const [dx, dy] = pl ? [((i / (n - 1)) * 2 - 1) * d, -((i / (n - 1)) * 2 - 1) * d] : [Math.cos((i / n) * 6.2832) * d, Math.sin((i / n) * 6.2832) * d]; x.drawImage(g.img, m + dx, m + dy); }
       }
       x.drawImage(g.img, m, m);
       if (gr < 50) {
-        // más fino: se recorta el borde suave del trazo
+        // thinner: the soft edge of the stroke is trimmed
         const id = x.getImageData(0, 0, c.width, c.height), q = id.data, u = ((50 - gr) / 50) * 150;
         for (let i = 3; i < q.length; i += 4) q[i] = q[i] <= u ? 0 : ((q[i] - u) / (255 - u)) * 255;
         x.putImageData(id, 0, 0);
@@ -758,7 +758,7 @@
     return grain;
   };
 
-  /* zonas donde el boli no escribe bien: rayitas en la dirección del trazo */
+  /* areas where the pen doesn't write well: thin lines along the stroke */
   const fallos = new Map();
   const falloTile = (v, seed, X) => {
     const k = [v, seed, X.secoN, X.secoT].join('|'), tz = X.secoT / 100;
@@ -781,7 +781,7 @@
 
   const poly = (x, pts) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); };
 
-  /* imagen de un tachón o garabato escaneado, teñida */
+  /* image of a scanned cross-out or doodle, tinted */
   const tenida = (p, color) => {
     const t = (p._t ||= new Map());
     if (!t.has(color)) {
@@ -810,12 +810,12 @@
       x.restore();
     } else if (it.t === 'mancha' || it.t === 'tx') {
       x.save();
-      // el típex borra la tinta de debajo (deja un rastro muy leve); lo blanco se pinta en el papel
+      // correction fluid erases the ink underneath (leaving a very faint trace); the white is painted on the paper
       if (it.t === 'tx') { x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 1 - (op?.x?.txDeja ?? 6) / 100; } else { x.globalAlpha = it.a; x.fillStyle = it.color; }
       poly(x, it.pts); x.closePath(); x.fill();
       x.restore();
     } else if (it.t === 'borron') {
-      // la mano arrastra la tinta fresca
+      // the hand drags the fresh ink
       const w = Math.min(it.w, x.canvas.width / x.getTransform().a - it.x - it.d), sx = Math.max(0, it.x), sy = Math.max(0, it.y);
       if (w < 4) return;
       const kk = x.getTransform().a, c = AS.canvas(w * kk, it.h * kk);
@@ -847,7 +847,7 @@
     x.restore();
   };
 
-  /* cosas del papel que van debajo de la tinta */
+  /* things on the paper that go under the ink */
   const adornar = (x, G, op, page, set, X) => {
     const { W, H } = G, r = AS.mulberry((set.seed || 1) * 37 + 11 + (page.n || 0) * 101 + X.sem6 * 7907);
     if (op.dorso && page.dorso) {
@@ -876,7 +876,7 @@
       x.restore();
     }
   };
-  /* luces y sombras del papel, por encima de la tinta */
+  /* light and shadow on the paper, over the ink */
   const relieve = (x, G, op, page, set, X) => {
     const { W, H } = G, r = AS.mulberry((set.seed || 1) * 53 + 29 + (page.n || 0) * 211 + X.sem6 * 7907);
     const pliegue = (x0, y0, x1, y1, f0) => {
@@ -907,14 +907,14 @@
       }
     }
   };
-  /* aspecto final: hoja escaneada o foto hecha con el móvil */
+  /* final look: scanned sheet or photo taken with a phone */
   const acabar = (c, G, op, page, set, k, X) => {
     if (op.acabado === 'limpio') return c;
     const { W, H } = G, r = AS.mulberry((set.seed || 1) * 71 + 3 + (page.n || 0) * 307 + X.sem6 * 7907), o = AS.canvas(W * k, H * k), x = o.getContext('2d'), foto = op.acabado === 'foto';
     x.scale(k, k);
     x.imageSmoothingQuality = 'high';
     if (foto) {
-      // mesa de madera
+      // wooden table
       x.fillStyle = X.mesa; x.fillRect(0, 0, W, H);
       for (let i = 0; i < 260; i++) { x.strokeStyle = r() < 0.5 ? 'rgba(40,22,10,0.22)' : 'rgba(170,125,85,0.16)'; x.lineWidth = 1 + r() * 4; const y = r() * H; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(W * 0.3, y + (r() - 0.5) * 24, W * 0.7, y + (r() - 0.5) * 24, W, y + (r() - 0.5) * 14); x.stroke(); }
     } else { x.fillStyle = '#f1f1ef'; x.fillRect(0, 0, W, H); }
@@ -925,13 +925,13 @@
     x.drawImage(c, -W / 2, -H / 2, W, H);
     x.restore();
     if (foto) {
-      // luz de lámpara por un lado y sombra de quien hace la foto
+      // lamp light from one side and the shadow of whoever takes the photo
       const lx = W * (r() < 0.5 ? 0.15 : 0.85), g = x.createRadialGradient(lx, H * 0.1, W * 0.1, lx, H * 0.1, H * 1.05);
       g.addColorStop(0, 'rgba(255,238,205,0.10)'); g.addColorStop(0.45, 'rgba(120,95,70,0.07)'); g.addColorStop(1, `rgba(35,28,40,${X.fSombra / 100})`);
       x.fillStyle = g; x.fillRect(0, 0, W, H);
       x.globalCompositeOperation = 'multiply'; x.fillStyle = X.fTono; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
     } else { const g = x.createLinearGradient(0, 0, W * 0.06, 0); g.addColorStop(0, `rgba(0,0,0,${X.eSombra / 100})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W * 0.06, H); }
-    // ruido de cámara
+    // camera noise
     const n = AS.canvas(160, 160), nx = n.getContext('2d'), id = nx.createImageData(160, 160);
     for (let i = 0; i < 160 * 160; i++) { const v = r() < 0.5 ? 0 : 255; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = Math.min(255, r() * (foto ? 16 : 9) * (X.fRuido / 100)); }
     nx.putImageData(id, 0, 0);
@@ -939,7 +939,7 @@
     return o;
   };
 
-  /* k = aumento: 1 para la pantalla (150 ppp), 2 para imprimir (300 ppp) */
+  /* k = scale: 1 for the screen (150 dpi), 2 for printing (300 dpi) */
   AS.renderPage = (page, set, upto = Infinity, k = 1) => {
     const G = geo(set), op = opc(set), X = exp(set), c = AS.canvas(G.W * k, G.H * k), x = c.getContext('2d');
     x.scale(k, k);
@@ -953,7 +953,7 @@
     for (const h of page.hl) AS.drawHl(ix, h, set.hlColor, X);
     items.forEach((it) => AS.drawItem(ix, it, op));
     ix.globalCompositeOperation = 'destination-out';
-    // cada boli deja su textura: el gel y el rotulador casi nada, el lápiz mucha
+    // each pen leaves its texture: gel and felt-tip hardly any, pencil a lot
     const veces = { boli: 1, pluma: 0.5, gel: 0, rotulador: 0, lapiz: 3 }[op.boli] ?? 1, grano = X.textura < 0 ? veces : X.textura;
     ix.fillStyle = ix.createPattern(grainTile(), 'repeat');
     for (let v = grano, z = 0; v > 0; v--, z++) { ix.save(); ix.globalAlpha = Math.min(1, v); ix.translate(z * 53, z * 31); ix.fillRect(-z * 53, -z * 31, G.W, G.H); ix.restore(); }
@@ -961,14 +961,14 @@
     x.globalCompositeOperation = 'multiply';
     x.globalAlpha = (op.boli === 'lapiz' ? 0.8 : op.boli === 'rotulador' ? 0.93 : 1) * (X.tintaA / 100);
     x.drawImage(ink, 0, 0, G.W, G.H);
-    if (op.boli === 'gel' || op.boli === 'pluma') { x.globalAlpha = 0.35; x.drawImage(ink, 0, 0, G.W, G.H); } // tinta más cargada
+    if (op.boli === 'gel' || op.boli === 'pluma') { x.globalAlpha = 0.35; x.drawImage(ink, 0, 0, G.W, G.H); } // heavier ink
     x.globalAlpha = 1;
     x.globalCompositeOperation = 'source-over';
     relieve(x, G, op, page, set, X);
     return acabar(c, G, op, page, set, k, X);
   };
 
-  /* ---------- vectores ---------- */
+  /* ---------- vectors ---------- */
   const tp = (it, [px, py]) => {
     const X = (px * (it.sx || 1) - it.k * py) * it.s, Y = py * it.s, c = Math.cos(it.rot), s = Math.sin(it.rot);
     return [c * X - s * Y + it.x, s * X + c * Y + it.y];
@@ -976,10 +976,10 @@
   const pagePolys = (AS.pagePolys = (page) => {
     const out = [];
     for (const it of page.items) {
-      // el plotter no puede borrar ni emborronar: lo tapado con típex y las manchas no se dibujan
+      // the plotter can't erase or smudge: what is covered with correction fluid, and the blots, aren't drawn
       if (it.tapado || ['tx', 'mancha', 'borron'].includes(it.t)) continue;
       if (it.t === 'im') {
-        // lo escaneado se convierte en líneas por el centro del trazo
+        // scanned items become lines along the centre of the stroke
         const p = it.p, g = (p._v ||= { img: p._c, ppe: p._c.width, ox: 0, oy: 0 }), ry = p._c.width / p._c.height;
         for (const st of AS.glyphStrokes(g)) out.push({ pts: st.map(([a, b]) => [it.x + a * it.w, it.y + b * ry * it.h]), color: it.color });
         continue;
@@ -1010,7 +1010,7 @@
   AS.pageGcode = (page, set, o) => {
     const G = geo(set), mm = 210 / G.W;
     let polys = pagePolys(page).map((p) => p.pts.map(([x, y]) => [x * mm + o.ox, (G.H - y) * mm + o.oy]));
-    // orden voraz para minimizar desplazamientos
+    // greedy order to minimise travel
     const ordered = [];
     let cx = 0, cy = 0;
     while (polys.length) {
@@ -1029,9 +1029,9 @@
     const up = o.mode === 'servo' ? `M3 S${o.up}` : `G0 Z${o.up}`;
     const down = o.mode === 'servo' ? `M3 S${o.down}\nG4 P0.15` : `G1 Z${o.down} F${o.zFeed}`;
     const L = [
-      '; Caligrabot · G-code para plotter / impresora 3D con bolígrafo',
-      `; Página A4 (210 x 297 mm), origen abajo a la izquierda + desplazamiento (${o.ox}, ${o.oy}) mm`,
-      'G21 ; milímetros', 'G90 ; coordenadas absolutas', up
+      _t('; Caligrabot · G-code para plotter / impresora 3D con bolígrafo'),
+      _t`; Página A4 (210 x 297 mm), origen abajo a la izquierda + desplazamiento (${o.ox}, ${o.oy}) mm`,
+      _t('G21 ; milímetros'), _t('G90 ; coordenadas absolutas'), up
     ];
     const n = (v) => v.toFixed(2);
     for (const p of ordered) {
@@ -1039,7 +1039,7 @@
       for (let i = 1; i < p.length; i++) L.push(`G1 X${n(p[i][0])} Y${n(p[i][1])} F${o.feed}`);
       L.push(up);
     }
-    L.push(`G0 X${n(o.ox)} Y${n(o.oy)} F${o.travel}`, o.mode === 'servo' ? 'M5' : '', '; fin');
+    L.push(`G0 X${n(o.ox)} Y${n(o.oy)} F${o.travel}`, o.mode === 'servo' ? 'M5' : '', _t('; fin'));
     return L.join('\n');
   };
 })();

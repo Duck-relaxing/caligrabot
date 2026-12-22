@@ -1,4 +1,4 @@
-// Caligrabot · cálculo pesado en un hilo aparte, para que la web siga respondiendo.
+// Caligrabot · heavy computation in a separate thread, so the site keeps responding.
 import { parentPort, workerData } from 'node:worker_threads';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -9,7 +9,7 @@ import { seleccionar } from './seleccion.mjs';
 
 const abrir = (f) => analizar(new Uint8Array(zlib.gunzipSync(fs.readFileSync(f.ruta))), f.w, f.h);
 
-/* letra suelta sobre fondo blanco, para enseñársela a un modelo */
+/* single letter on a white background, to show to a model */
 function muestra(g) {
   const k = 60 / g.ppe * 1.1, W = Math.max(112, Math.round(g.w * k) + 56), H = Math.max(112, Math.round(g.h * k) + 56), o = new Uint8Array(W * H).fill(255);
   const ox = (W - g.w * k) / 2, oy = (H - g.h * k) / 2;

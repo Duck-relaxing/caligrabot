@@ -20,16 +20,20 @@ p{margin:0 0 1em}
 code{font-size:14px;background:rgba(127,127,127,.15);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
 
-/* navegación */
+/* navigation */
 .nav{position:sticky;top:0;z-index:20;background:var(--blue2);color:#fff}
 .nav-in{display:flex;align-items:center;gap:20px;height:64px}
 .logo{font:600 32px/1 var(--hand);color:#fff;text-decoration:none;margin-right:auto}
+.idioma{min-height:40px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:#dfe6ff;font:500 15px Inter,sans-serif;cursor:pointer}
+.idioma:hover{color:#fff;text-decoration:underline}
+@media (max-width:420px){.nav-in{gap:8px}.idioma{padding:6px 4px}}
+html.traduciendo body{visibility:hidden}
 .links{display:flex;gap:22px}
 .links a{color:#dfe6ff;text-decoration:none;font-weight:500}
 .links a:hover{color:#fff;text-decoration:underline}
 @media (max-width:760px){.links{display:none}}
 
-/* botones */
+/* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 18px;border-radius:10px;border:2px solid var(--blue);background:var(--blue);color:#fff;font:600 15px/1.2 Inter,sans-serif;text-decoration:none;cursor:pointer}
 .btn:hover{filter:brightness(1.12)}
 .btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
@@ -43,7 +47,7 @@ code{font-size:14px;background:rgba(127,127,127,.15);padding:1px 5px;border-radi
 .btn[disabled]{opacity:.5;cursor:wait}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 
-/* portada */
+/* cover */
 .hero{background:var(--blue);color:#fff;padding:clamp(40px,7vw,90px) 0 clamp(48px,8vw,100px)}
 .hero-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,5vw,64px);align-items:center}
 .hero h1{font-size:clamp(36px,5.2vw,58px);letter-spacing:-.015em}
@@ -56,7 +60,7 @@ code{font-size:14px;background:rgba(127,127,127,.15);padding:1px 5px;border-radi
 .sheet figcaption{font:22px var(--hand);color:#dbe3ff;text-align:right;margin-top:10px;transform:rotate(-1.6deg)}
 @media (max-width:860px){.hero-in{grid-template-columns:1fr}.sheet{transform:none}.sheet figcaption{transform:none}}
 
-/* bandas */
+/* bands */
 .band{padding:clamp(56px,8vw,96px) 0}
 .band.white{background:var(--bg)}
 .sub{font-size:18px;color:var(--muted);margin-top:-6px}
@@ -83,7 +87,7 @@ code{font-size:14px;background:rgba(127,127,127,.15);padding:1px 5px;border-radi
 @media (max-width:900px){.features{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.features{grid-template-columns:1fr}}
 
-/* aplicación */
+/* application */
 .band.ink{background:var(--blue);color:#fff}
 .band.ink>.wrap>h2{text-align:center}
 .tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0 22px}
@@ -167,7 +171,7 @@ textarea{resize:vertical;line-height:1.5}
 .file-btn{position:relative;overflow:hidden}
 .file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 
-/* paso 2 */
+/* step 2 */
 .help{margin:4px 0 12px;font-size:15px}
 .help summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:32px}
 :root[data-theme=dark] .help summary{color:#9db3ff}
@@ -192,7 +196,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
 .preview canvas{display:block;width:100%;height:auto;box-shadow:0 6px 20px rgba(0,0,0,.18);border-radius:3px}
 .preview figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
 
-/* paso 3 */
+/* step 3 */
 .exports{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 @media (max-width:1100px){.exports{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:600px){.exports{grid-template-columns:1fr}}
@@ -211,7 +215,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
 .foot{background:var(--blue2);color:#c5d0f5;padding:28px 0}
 .foot-in{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 
-/* letras dudosas */
+/* doubtful letters */
 .dudas{margin-top:14px;border:2px solid var(--yellow);border-radius:14px;padding:14px;background:light-dark(#fffbea,#1d2233)}
 .dudas h4{margin:0 0 4px;font-size:17px}
 .dudas h4 small{font-weight:500;color:var(--muted);font-size:14px}
@@ -227,14 +231,14 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
 .duda-ops button.no{font-size:14px;color:var(--muted)}
 .duda-ops button.no.on{background:#8a8f9e;border-color:#8a8f9e;color:#fff}
 
-/* progreso del escaneo */
+/* scan progress */
 .job{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:14px}
 .job progress{width:100%;height:12px;accent-color:var(--blue)}
 .job .msg,.job .hint{margin:6px 0}
 
 [hidden]{display:none!important}
 
-/* estilos rápidos y opciones de realismo */
+/* quick styles and realism options */
 .estilos{display:flex;flex-wrap:wrap;gap:8px}
 .estilos button{min-height:40px;padding:6px 14px;border:2px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
 .estilos button[aria-pressed=true]{border-color:light-dark(#17338a,#8fa6ff);background:rgba(80,110,230,.14)}
@@ -262,7 +266,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
 .exp.p2s .help ol{margin:0;padding-left:22px}
 .exp.p2s .help li{margin:6px 0}
 
-/* documentos y barra de formato */
+/* documents and formatting bar */
 .docs,.formato{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
 .docs select{flex:1 1 160px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;padding:0 10px;min-width:0}
 .docs button,.docs-file,.formato button{min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:500 14px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center}
@@ -276,7 +280,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
 .preview figure{width:var(--zoom,100%)}
 .variants img{cursor:pointer}
 .variants figure.dudosa{outline:2px dashed var(--yellow);outline-offset:-2px}
-/* ventanas */
+/* windows */
 .dlg{border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto}
 .dlg::backdrop{background:rgba(8,12,28,.62)}
 .dlg.ed{width:min(760px,calc(100vw - 24px))}
@@ -301,7 +305,7 @@ input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
 .rv-b .mal{border-color:light-dark(#d8343f,#ff8088);color:light-dark(#b3262d,#ff9aa0)}
 .rv-b .bien{border-color:#2e9b57;color:light-dark(#1d7a4a,#5fd39a)}
 
-/* ---------- modo experto ---------- */
+/* ---------- expert mode ---------- */
 .xzona{grid-column:1/-1;display:grid;gap:8px}
 .xzona>.btn{justify-self:start}
 .experto{border:2px solid var(--yellow);border-radius:14px;padding:12px;display:grid;gap:10px;min-width:0}
@@ -359,7 +363,7 @@ input[type=color].sin{opacity:.35}
 .xperf select{min-height:42px}
 .verhoja{display:none}
 @media (max-width:900px){.verhoja{display:inline-flex;position:sticky;bottom:12px}}
-/* ventana de dibujar tachones */
+/* window for drawing cross-outs */
 .dlg.pr{width:min(800px,calc(100vw - 24px))}
 .pr-cv{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;touch-action:none;margin:6px 0}
 .pr .ed-h select{min-height:44px}
@@ -370,7 +374,7 @@ input[type=color].sin{opacity:.35}
 .pr .btn[aria-pressed=true]{border-color:light-dark(#17338a,#8fa6ff);background:rgba(80,110,230,.16)}
 .pr .btn:disabled{opacity:.45}
 
-/* mates y física */
+/* maths and physics */
 .rs-b{margin:0 0 12px}
 .dlg.rs{width:min(1180px,calc(100vw - 24px))}
 .rs-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
@@ -397,7 +401,7 @@ input[type=color].sin{opacity:.35}
 .rs-pie{position:sticky;bottom:-18px;margin:14px -18px -18px;padding:12px 18px;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:flex-end}
 @media (max-width:800px){.rs-g2{grid-template-columns:minmax(0,1fr)}.rs-v{max-height:none}.rs-pie .btn{width:100%}.rs-f{grid-template-columns:minmax(0,1fr) minmax(0,125px) 42px}}
 
-/* --- elegir la IA que lee la letra --- */
+/* --- choosing the AI that reads the handwriting --- */
 .ia{max-width:640px}
 .ia-t{border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
 .ia-t:has(.ia-n input:checked){border-color:var(--blue)}

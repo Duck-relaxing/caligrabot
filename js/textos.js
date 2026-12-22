@@ -1,17 +1,17 @@
-/* Caligrabot · barra de formato, abrir archivos y documentos guardados */
+/* Caligrabot · formatting bar, opening files and saved documents */
 'use strict';
 (function () {
   const AS = window.AS, $ = (s) => document.querySelector(s);
 
-  /* ---------- barra de formato ---------- */
+  /* ---------- formatting bar ---------- */
   const BOTONES = [
-    ['Título', 'linea', '# ', 'Título grande subrayado'], ['Subtítulo', 'linea', '## '], ['• Lista', 'linea', '- '], ['1. Lista', 'num', ''], ['☐ Tarea', 'linea', '[ ] ', 'Casilla. Con [x] sale marcada'], ['Recuadro', 'linea', '> '],
-    ['Subrayar', 'rodea', '==', 'Subrayador fosforito'], ['Color', 'rodea', '**', 'En el color de los títulos'], ['Tachar', 'rodea', '~~'], ['Encima', 'rodea', '^^', 'Como una palabra olvidada'],
-    ['Fórmula', 'par$', '$', 'Entre dólares: fracciones, raíces, potencias…'], ['x²', 'par', '^{'], ['x₂', 'par', '_{'], ['Centrar', 'linea', ':c: '], ['Derecha', 'linea', ':d: '], ['Línea', 'suelto', '---'], ['Página nueva', 'suelto', '===']
+    [_t('Título'), 'linea', '# ', _t('Título grande subrayado')], [_t('Subtítulo'), 'linea', '## '], [_t('• Lista'), 'linea', '- '], [_t('1. Lista'), 'num', ''], [_t('☐ Tarea'), 'linea', '[ ] ', _t('Casilla. Con [x] sale marcada')], [_t('Recuadro'), 'linea', '> '],
+    [_t('Subrayar'), 'rodea', '==', _t('Subrayador fosforito')], [_t('Color'), 'rodea', '**', _t('En el color de los títulos')], [_t('Tachar'), 'rodea', '~~'], [_t('Encima'), 'rodea', '^^', _t('Como una palabra olvidada')],
+    [_t('Fórmula'), 'par$', '$', _t('Entre dólares: fracciones, raíces, potencias…')], ['x²', 'par', '^{'], ['x₂', 'par', '_{'], [_t('Centrar'), 'linea', ':c: '], [_t('Derecha'), 'linea', ':d: '], [_t('Línea'), 'suelto', '---'], [_t('Página nueva'), 'suelto', '===']
   ];
   const escribir = (t, a, b, texto, s0, s1) => {
     t.focus(); t.setSelectionRange(a, b);
-    // así funciona Ctrl+Z en el cuadro de texto; si el navegador no lo admite, se cambia directamente
+    // this way Ctrl+Z works in the text box; if the browser doesn't support it, the text is changed directly
     let ok = false;
     try { ok = document.execCommand('insertText', false, texto); } catch {}
     if (!ok) { t.setRangeText(texto, a, b, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -21,7 +21,7 @@
     const v = t.value, a = t.selectionStart, b = t.selectionEnd, sel = v.slice(a, b);
     if (tipo === 'rodea' || tipo === 'par' || tipo === 'par$') {
       const fin = tipo === 'par' ? '}' : m, x = sel || (tipo === 'par' ? '2' : tipo === 'par$' ? '(a)/(b)' : 'texto');
-      if (sel && v.slice(a - m.length, a) === m && v.slice(b, b + fin.length) === fin) return escribir(t, a - m.length, b + fin.length, sel, a - m.length, b - m.length); // quitar
+      if (sel && v.slice(a - m.length, a) === m && v.slice(b, b + fin.length) === fin) return escribir(t, a - m.length, b + fin.length, sel, a - m.length, b - m.length); // remove
       return escribir(t, a, b, m + x + fin, a + m.length, a + m.length + x.length);
     }
     const i = v.lastIndexOf('\n', a - 1) + 1, f = v.indexOf('\n', b) < 0 ? v.length : v.indexOf('\n', b);
@@ -31,7 +31,7 @@
     escribir(t, i, f, x, L.length > 1 ? i : i + x.length, i + x.length);
   };
 
-  /* ---------- abrir Word (.docx), .txt y .md ---------- */
+  /* ---------- opening Word (.docx), .txt and .md ---------- */
   const descomprimir = async (b) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
   const leerZip = async (buf, nombre) => {
     const v = new DataView(buf), u = new Uint8Array(buf);
@@ -51,7 +51,7 @@
   };
   const deWord = async (buf) => {
     const xml = await leerZip(buf, 'word/document.xml');
-    if (!xml) throw new Error('No parece un documento de Word (.docx).');
+    if (!xml) throw new Error(_t('No parece un documento de Word (.docx).'));
     const doc = new DOMParser().parseFromString(xml, 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', at = (e, n) => e?.getAttributeNS(W, n) || '', uno = (e, n) => e?.getElementsByTagNameNS(W, n)[0];
     const out = [];
     let cont = 0;
@@ -81,50 +81,50 @@
     return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   };
   AS.leerTexto = async (f) => {
-    if (f.size > 20e6) throw new Error('El archivo es demasiado grande.');
+    if (f.size > 20e6) throw new Error(_t('El archivo es demasiado grande.'));
     if (/\.docx$/i.test(f.name)) return deWord(await f.arrayBuffer());
-    if (/\.(doc|odt|pdf|rtf)$/i.test(f.name)) throw new Error('Ese formato no lo puedo abrir. Guárdalo como .docx o .txt.');
+    if (/\.(doc|odt|pdf|rtf)$/i.test(f.name)) throw new Error(_t('Ese formato no lo puedo abrir. Guárdalo como .docx o .txt.'));
     const b = await f.arrayBuffer();
     try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); }
   };
 
-  /* ---------- documentos ---------- */
+  /* ---------- documents ---------- */
   const KEY = 'caligrabot.docs.v1';
   AS.iniciarTextos = ({ store, prefs, update, msg, puede }) => {
     const t = $('#text'), barra = $('#formato'), sel = $('#docSel');
     for (const [n, tipo, m, ayuda] of BOTONES) {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = n; b.title = ayuda || n;
-      b.addEventListener('mousedown', (e) => e.preventDefault()); // no pierde la selección
+      b.addEventListener('mousedown', (e) => e.preventDefault()); // keeps the selection
       b.addEventListener('click', () => aplicar(t, tipo, m));
       barra.append(b);
     }
     let docs = [];
     try { docs = JSON.parse(store.get(KEY)) || []; } catch {}
-    if (!Array.isArray(docs) || !docs.length) docs = [{ id: 'd1', n: 'Mis apuntes', t: t.value }];
+    if (!Array.isArray(docs) || !docs.length) docs = [{ id: 'd1', n: _t('Mis apuntes'), t: t.value }];
     let act = docs.find((d) => d.id === prefs.doc) || docs[0];
     if (prefs.text && act) act.t = t.value;
     else if (act) t.value = act.t;
     prefs.doc = act.id;
     let tG;
-    const guardar = () => { clearTimeout(tG); tG = setTimeout(() => { if (puede() && !store.set(KEY, JSON.stringify(docs))) msg($('#docMsg'), 'No queda espacio en este navegador: descarga tus textos o borra alguno.', 'err'); }, 500); };
+    const guardar = () => { clearTimeout(tG); tG = setTimeout(() => { if (puede() && !store.set(KEY, JSON.stringify(docs))) msg($('#docMsg'), _t('No queda espacio en este navegador: descarga tus textos o borra alguno.'), 'err'); }, 500); };
     const pintar = () => { sel.replaceChildren(...docs.map((d) => new Option(d.n, d.id, false, d === act))); $('#docDel').disabled = docs.length < 2; };
     const abrir = (d) => { act = d; prefs.doc = d.id; t.value = d.t; pintar(); update(); guardar(); };
-    const cuenta = () => { const n = (t.value.match(/[\p{L}\p{N}]+/gu) || []).length; msg($('#docMsg'), `${n} ${n === 1 ? 'palabra' : 'palabras'}`); };
+    const cuenta = () => { const n = (t.value.match(/[\p{L}\p{N}]+/gu) || []).length; msg($('#docMsg'), _t`${n} ${n === 1 ? _t('palabra') : _t('palabras')}`); };
     t.addEventListener('input', () => { act.t = t.value; cuenta(); guardar(); });
     sel.addEventListener('change', () => { abrir(docs.find((d) => d.id === sel.value)); cuenta(); });
     const nuevo = (n, x) => { const d = { id: 'd' + Date.now().toString(36) + docs.length, n: n.slice(0, 60), t: x }; docs.push(d); abrir(d); cuenta(); };
-    $('#docNew').addEventListener('click', () => { const n = prompt('Nombre del documento', `Apuntes ${docs.length + 1}`); if (n && n.trim()) { nuevo(n.trim(), ''); t.focus(); } });
-    $('#docRen').addEventListener('click', () => { const n = prompt('Nombre del documento', act.n); if (n && n.trim()) { act.n = n.trim().slice(0, 60); pintar(); guardar(); } });
-    $('#docDel').addEventListener('click', () => { if (docs.length > 1 && confirm(`¿Borrar «${act.n}»? No se puede deshacer.`)) { const i = docs.indexOf(act); docs.splice(i, 1); abrir(docs[Math.max(0, i - 1)]); cuenta(); } });
+    $('#docNew').addEventListener('click', () => { const n = prompt(_t('Nombre del documento'), _t`Apuntes ${docs.length + 1}`); if (n && n.trim()) { nuevo(n.trim(), ''); t.focus(); } });
+    $('#docRen').addEventListener('click', () => { const n = prompt(_t('Nombre del documento'), act.n); if (n && n.trim()) { act.n = n.trim().slice(0, 60); pintar(); guardar(); } });
+    $('#docDel').addEventListener('click', () => { if (docs.length > 1 && confirm(_t`¿Borrar «${act.n}»? No se puede deshacer.`)) { const i = docs.indexOf(act); docs.splice(i, 1); abrir(docs[Math.max(0, i - 1)]); cuenta(); } });
     $('#docOpen').addEventListener('change', async (e) => {
       const f = e.target.files[0];
       e.target.value = '';
       if (!f) return;
-      try { const x = await AS.leerTexto(f); if (!x.trim()) throw new Error('Ese archivo no tiene texto.'); nuevo(f.name.replace(/\.[^.]+$/, ''), x); msg($('#docMsg'), `Abierto «${f.name}».`, 'ok'); } catch (err) { msg($('#docMsg'), err.message || 'No se pudo abrir.', 'err'); }
+      try { const x = await AS.leerTexto(f); if (!x.trim()) throw new Error(_t('Ese archivo no tiene texto.')); nuevo(f.name.replace(/\.[^.]+$/, ''), x); msg($('#docMsg'), _t`Abierto «${f.name}».`, 'ok'); } catch (err) { msg($('#docMsg'), err.message || _t('No se pudo abrir.'), 'err'); }
     });
     pintar(); cuenta();
-    // pone un trozo al final, en su propio párrafo (se puede deshacer con Ctrl+Z)
+    // adds a piece at the end, in its own paragraph (can be undone with Ctrl+Z)
     AS.meterTexto = (x) => { const v = t.value, a = v.replace(/\s+$/, '').length, s = (a ? '\n\n' : '') + x + '\n'; escribir(t, a, v.length, s, a + s.length, a + s.length); t.scrollTop = t.scrollHeight; };
     AS.nombreDoc = () => act.n;
     AS.olvidarDocs = () => store.del(KEY);

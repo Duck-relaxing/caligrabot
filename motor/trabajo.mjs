@@ -1,4 +1,4 @@
-// Caligrabot · trabajos de escaneo. Todo el progreso va a disco: si se corta algo, sigue donde iba.
+// Caligrabot · scanning jobs. All progress goes to disk: if something is interrupted, it carries on where it was.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -16,6 +16,15 @@ Transcribe exactamente lo que está escrito, carácter por carácter, tal como l
 const LETRA = `La imagen es un solo carácter escrito a mano por una persona que escribe en español: una letra (mayúscula o minúscula, con su tilde si la lleva), un número o un signo de puntuación.
 
 Responde solo con ese carácter. Si no se distingue o hay más de uno, responde "?".`;
+const LEER_EN = `The image is a single line from someone's handwritten notes.
+
+Transcribe exactly what is written, character by character, just as the person wrote it:
+- Keep capitals and lowercase, accents, numbers and punctuation marks.
+- Don't correct the spelling and don't add anything that isn't written.
+- Leave out crossed-out words. If there is no readable text, return empty text.`;
+const LETRA_EN = `The image is a single character written by hand: a letter (capital or lowercase, with its accent if it has one), a number or a punctuation mark.
+
+Answer with that character only. If you can't make it out or there is more than one, answer "?".`;
 
 export class Trabajos {
   constructor(dir, lectores) {
@@ -31,13 +40,13 @@ export class Trabajos {
     }
   }
   ruta(t, ...f) { return path.join(this.dir, t.id, ...f); }
-  // escribe en un archivo aparte y lo cambia de golpe: un corte de luz no deja nada a medias
+  // writes to a separate file and swaps it in one go: a power cut leaves nothing half done
   escribir(t, nombre, dato) { const f = this.ruta(t, nombre); fs.writeFileSync(f + '.tmp', dato); fs.renameSync(f + '.tmp', f); }
   guardar(t) { if (this.lista.has(t.id)) this.escribir(t, 'trabajo.json', JSON.stringify(t)); }
 
-  crear() {
+  crear(idioma) {
     if (this.lista.size >= 20) throw new Error('Hay demasiados escaneos guardados.');
-    const t = { id: randomUUID(), creado: Date.now(), estado: 'subiendo', fotos: [], texto: 'Subiendo fotos…', avance: 0 };
+    const t = { id: randomUUID(), creado: Date.now(), estado: 'subiendo', fotos: [], texto: 'Subiendo fotos…', avance: 0, idioma: idioma === 'en' ? 'en' : 'es' };
     fs.mkdirSync(this.ruta(t), { recursive: true });
     this.lista.set(t.id, t); this.guardar(t);
     return t;
@@ -55,7 +64,7 @@ export class Trabajos {
   borrar(t) { this.lista.delete(t.id); if (this.hilo && this.activo === t) this.hilo.terminate(); fs.rmSync(this.ruta(t), { recursive: true, force: true }); }
   resultado(t) { return fs.readFileSync(this.ruta(t, 'resultado.json')); }
 
-  /* atiende los trabajos de uno en uno, para no saturar el PC */
+  /* handles jobs one at a time, so the PC isn't overloaded */
   async mover() {
     if (this.activo) return;
     const t = [...this.lista.values()].filter((x) => !['subiendo', 'listo', 'fallo'].includes(x.estado)).sort((a, b) => a.creado - b.creado)[0];
@@ -85,7 +94,7 @@ export class Trabajos {
       h.on('exit', (c) => { this.hilo = null; c && !fin ? mal(new Error('El cálculo se detuvo (' + c + ').')) : ok(fin); });
     });
   }
-  /* pregunta a una IA sin rendirse por problemas del PC o de la conexión. Devuelve undefined si no hay manera de usarla */
+  /* asks an AI without giving up because of PC or connection problems. Returns undefined if there's no way to use it */
   async insistir(t, modelo, prompt, imgs, op) {
     const gasto = (a, b) => { t.gasto = (t.gasto || 0) + (a || 0) + (b || 0); };
     for (let n = 0; ; n++) {
@@ -96,13 +105,13 @@ export class Trabajos {
         if (e.tipo === 'falta') return undefined;
         if (e.tipo === 'cerrado') abrirOllama();
         t.aviso = e.tipo === 'memoria' ? `${nombre(modelo)} no cabe en la gráfica: lo intento usando también el procesador (más lento).` : 'Ollama no responde: lo estoy volviendo a abrir y sigo solo.';
-        // con otro modelo que sí funcione no hace falta esperar eternamente a este
+        // if another model does work, there's no need to wait forever for this one
         if (e.tipo === 'memoria' && n >= 5 && (t.modelosOk || []).some((m) => m !== modelo)) return undefined;
         await espera(1000 * this.pausa[Math.min(n, this.pausa.length - 1)]);
       }
     }
   }
-  /* reparte las imágenes en preguntas y hace varias a la vez si esa IA lo permite. Devuelve false si no hay manera de usarla */
+  /* shares the images out into questions and asks several at once if that AI allows it. Returns false if there's no way to use it */
   async repartir(t, modelo, prompt, tareas, alLeer) {
     const { lote, juntas } = ritmo(modelo), grupos = [];
     for (let i = 0; i < tareas.length; i += lote) grupos.push(tareas.slice(i, i + lote));
@@ -135,7 +144,7 @@ export class Trabajos {
     const total = hojas.reduce((a, q) => a + q.renglones.length, 0);
     if (!total) return this.acabar(t, { letras: [], dudas: [], cuenta: {}, textos: [] });
 
-    // --- lectura: cada modelo, renglón a renglón, guardando cada respuesta ---
+    // --- reading: each model, line by line, saving every answer ---
     let modelos;
     for (;;) { this.vivo(t); modelos = await this.lectores.lista().catch(() => []); if (modelos.length) break; abrirOllama(); t.aviso = 'Esperando a Ollama…'; await espera(5000); }
     t.aviso = '';
@@ -153,8 +162,8 @@ export class Trabajos {
       let hechos = total - tareas.length;
       const contar = () => this.marcar(t, 0.02 + (0.8 * (mi * total + hechos)) / (modelos.length * total), `${nom(m)} lee tu letra: ${hechos} de ${total} renglones`);
       contar();
-      const sirve = await this.repartir(t, m, LEER, tareas, (q, x) => {
-        if (!this.lista.has(t.id)) return; // cancelado mientras contestaba
+      const sirve = await this.repartir(t, m, t.idioma === 'en' ? LEER_EN : LEER, tareas, (q, x) => {
+        if (!this.lista.has(t.id)) return; // cancelled while it was answering
         L[q.f][q.i] = x || ''; hechos++;
         this.escribir(t, arch, JSON.stringify(L)); contar();
       });
@@ -162,19 +171,19 @@ export class Trabajos {
     }
     if (!lecturas.length) throw new Error('Ningún modelo ha podido leer.');
 
-    // --- aprender la letra ---
+    // --- learning the handwriting ---
     this.marcar(t, 0.83, 'Aprendiendo tu letra…');
     const sal = await this.hilar(t, { tipo: 'procesar', fotos, lecturas }, (m) => this.marcar(t, 0.83 + 0.09 * m.avance, 'Aprendiendo tu letra y ajustando los cortes…'));
     this.vivo(t);
 
-    // --- letras poco frecuentes: se confirman mirándolas sueltas ---
+    // --- uncommon letters: confirmed by looking at them one by one ---
     const rev = sal.porRevisar, usar = [...t.modelosOk].reverse();
     let k = 0;
     for (const g of rev) g.votos = [];
     for (const [mi, m] of usar.entries()) {
       const ver = () => this.marcar(t, 0.92 + (0.07 * k) / Math.max(1, rev.length * usar.length), `${nom(m)} revisa las letras poco frecuentes…`);
       ver();
-      await this.repartir(t, m, LETRA, rev.map((g) => ({ g, img: g.img, op: { max: 3, tokens: 30 } })), (q, x) => { q.g.votos[mi] = x || '?'; k++; ver(); });
+      await this.repartir(t, m, t.idioma === 'en' ? LETRA_EN : LETRA, rev.map((g) => ({ g, img: g.img, op: { max: 3, tokens: 30 } })), (q, x) => { q.g.votos[mi] = x || '?'; k++; ver(); });
       for (const g of rev) g.votos[mi] ??= '?';
     }
     const letras = sal.letras, dudas = [], n = {};
@@ -184,7 +193,7 @@ export class Trabajos {
       if (si && si >= g.votos.length / 2 && n[g.ch].si < faltan) { n[g.ch].si++; letras.push(limpio); }
       else if (n[g.ch].duda < 2) { n[g.ch].duda++; dudas.push({ ...limpio, opciones: [...new Set([g.ch, ...votos.filter((v) => [...v].length === 1 && /[\p{L}\p{N}]/u.test(v))])].slice(0, 3) }); }
     }
-    // solo se pregunta por letras de las que hay pocas; primero las que no hay ninguna
+    // only asks about letters there are few of; first the ones there are none of
     const hay = (c) => letras.filter((g) => g.ch === c).length;
     dudas.sort((a, b) => hay(a.ch) - hay(b.ch) || b.conf - a.conf);
     this.acabar(t, { letras, dudas: dudas.filter((d) => hay(d.ch) < 3).slice(0, 30), cuenta: sal.cuenta, textos: sal.textos });
@@ -194,7 +203,7 @@ export class Trabajos {
     this.escribir(t, 'resultado.json', JSON.stringify(r));
     Object.assign(t, { estado: 'listo', avance: 1, texto: 'Terminado', aviso: '', terminado: Date.now() });
     this.guardar(t);
-    // las fotos ya no hacen falta: se borran en cuanto se termina
+    // the photos are no longer needed: they are deleted as soon as it finishes
     for (const f of fs.readdirSync(this.ruta(t))) if (/^(foto|lee-)/.test(f)) fs.rmSync(this.ruta(t, f), { force: true });
   }
 }

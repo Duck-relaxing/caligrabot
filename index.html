@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<script src="js/idioma.js"></script>
+<script src="js/en.js"></script>
 </head>
 <body>
 
@@ -20,6 +22,7 @@
       <a href="#ventajas">Ventajas</a>
       <a href="#funciones">Características</a>
     </nav>
+    <button type="button" class="idioma" id="idioma"></button>
     <a class="btn small" href="#app">Probar ahora</a>
   </div>
 </header>
@@ -111,7 +114,7 @@
       <button role="tab" data-step="3" aria-selected="false">3 · Descarga</button>
     </div>
 
-    <!-- PASO 1 -->
+    <!-- STEP 1 -->
     <div class="panel" id="step1">
       <div class="capture">
         <div class="methods" role="tablist" aria-label="Método de captura">
@@ -208,7 +211,7 @@
       </aside>
     </div>
 
-    <!-- PASO 2 -->
+    <!-- STEP 2 -->
     <div class="panel" id="step2" hidden>
       <div class="editor">
         <div class="docs">
@@ -285,7 +288,7 @@
       </div>
     </div>
 
-    <!-- PASO 3 -->
+    <!-- STEP 3 -->
     <div class="panel" id="step3" hidden>
       <article class="exp p2s">
         <h3>Escribir con una impresora Bambu Lab <small>beta</small></h3>
@@ -390,8 +393,8 @@
             <label class="field">Bajar boli con
               <select id="gcMode"><option value="z">Eje Z</option><option value="servo">Servo (M3 S…)</option></select>
             </label>
-            <label class="field">Arriba <input type="number" id="gcUp" value="4" step="0.5"></label>
-            <label class="field">Abajo <input type="number" id="gcDown" value="0" step="0.5"></label>
+            <label class="field">Boli arriba <input type="number" id="gcUp" value="4" step="0.5"></label>
+            <label class="field">Boli abajo <input type="number" id="gcDown" value="0" step="0.5"></label>
             <label class="field">Velocidad escritura (mm/min) <input type="number" id="gcFeed" value="2500" step="100"></label>
             <label class="field">Desplazamiento X / Y (mm) <span class="pair"><input type="number" id="gcOx" value="0"><input type="number" id="gcOy" value="0"></span></label>
           </div>
@@ -409,9 +412,11 @@
   <div class="wrap foot-in">
     <span class="logo">Caligrabot</span>
     <span>Tu letra, digitalizada en tu propio PC.</span>
+    <span>Hecho con Claude Opus 5.5 y 5.6.</span>
   </div>
 </footer>
 
+<script>AS.traducir();</script>
 <script src="js/core.js"></script>
 <script src="js/capture.js"></script>
 <script src="js/letra.js"></script>

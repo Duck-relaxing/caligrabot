@@ -1,9 +1,9 @@
-// Caligrabot · motor: reparte los trazos de cada renglón entre las letras de su texto.
-// Primera pasada por tamaños; después aprende la letra de la persona (red pequeña) y vuelve a repartir.
+// Caligrabot · engine: shares out the strokes of each line among the letters of its text.
+// First pass by size; then it learns the person's handwriting (small network) and shares them out again.
 
 const TILDE = 'ijáéíóúüñÁÉÍÓÚÑ¿';
 const ANCHO = { m: 1.5, w: 1.5, M: 1.5, W: 1.6, l: 0.25, i: 0.22, j: 0.45, r: 0.65, s: 0.65, t: 0.7, f: 0.75, e: 0.8, c: 0.7, I: 0.5, '1': 0.45, í: 0.25 };
-/* [ancho, sube, baja] típicos en alturas de x */
+/* typical [width, rise, drop] in x-heights */
 function geom(ch) {
   const b = ch.normalize('NFD')[0];
   if (ch === '.') return [0.2, 0.2, 0]; if (ch === ',') return [0.25, 0.2, 0.35]; if (ch === ';') return [0.25, 0.9, 0.35];
@@ -26,7 +26,7 @@ function costeGeo(ch, g) {
   return c;
 }
 
-/* ---------- rasgos de un grupo de trazos ---------- */
+/* ---------- features of a group of strokes ---------- */
 const GX = 18, GY = 22, BX = 10, BY = 10;
 export const NF = GX * GY + BX * BY + 8;
 function rasgos(pag, R, ps, out, o) {
@@ -51,7 +51,7 @@ function rasgos(pag, R, ps, out, o) {
     poner(o2, BX, BY, ((u - bx0) / bw) * BX - 0.5, ((y - by0) / bh) * BY - 0.5, v * e2);
   }
   for (let i = o; i < o2 + BX * BY; i++) if (out[i] > 1.3) out[i] = 1.3;
-  // punto o tilde encima
+  // dot or accent on top
   let marca = 0, md = 0;
   for (const k of R.marcas) {
     const du = (k.cx - sl * (b - k.cy) - um) / xh, lim = 0.55 + (u1 - u0) / xh / 2;
@@ -64,7 +64,7 @@ function rasgos(pag, R, ps, out, o) {
   return g;
 }
 
-/* todos los grupos posibles de trazos seguidos de un renglón */
+/* all the possible groups of consecutive strokes in a line */
 const MAXG = 7;
 export function prepararRenglon(pag, R) {
   const N = R.prims.length, gr = [], idx = new Int32Array(N * MAXG).fill(-1);
@@ -81,7 +81,7 @@ export function prepararRenglon(pag, R) {
   }
   const F = new Float32Array(gr.length * NF);
   gr.forEach((q, k) => Object.assign(q, rasgos(pag, R, R.prims.slice(q.i, q.i + q.n), F, k * NF)));
-  // huecos y coste de separar entre trazos vecinos
+  // gaps and cost of separating neighbouring strokes
   const hueco = new Float32Array(N + 1), corte = new Float32Array(N + 1);
   let der = -Infinity;
   for (let i = 1; i < N; i++) {
@@ -93,19 +93,19 @@ export function prepararRenglon(pag, R) {
   return { R, N, gr, idx, F, hueco, corte, tam };
 }
 
-/* texto → lista de letras con «hay espacio antes» */
+/* text → list of letters with "there is a space before" */
 export function letrasDe(texto) {
   const out = [];
   let esp = false;
   for (const ch of texto.normalize('NFC')) {
     if (/\s/.test(ch)) { esp = out.length > 0; continue; }
-    if ('"\'“”«»´`'.includes(ch)) continue; // comillas: van arriba, no son trazos del renglón
+    if ('"\'“”«»´`'.includes(ch)) continue; // quotation marks: they go above, they aren't strokes of the line
     out.push({ ch, esp }); esp = false;
   }
   return out;
 }
 
-/* reparto óptimo de trazos entre letras. emis(letra, grupo) → coste */
+/* best assignment of strokes to letters. emis(letter, group) → cost */
 export function repartir(P, letras, emis) {
   const M = letras.length, N = P.N, INF = 1e15;
   if (!M || !N) return { coste: INF, seg: [] };
@@ -117,12 +117,12 @@ export function repartir(P, letras, emis) {
     for (let j = 0; j <= N; j++) {
       const d = D[at(i, j)];
       if (d >= INF) continue;
-      if (j < N) { // trazo sobrante
+      if (j < N) { // leftover stroke
         const c = d + (P.R.prims[j].tachon ? 0.3 : 0.8 + Math.min(5, 1.6 * P.tam[j]));
         if (c < D[at(i, j + 1)]) { D[at(i, j + 1)] = c; op[at(i, j + 1)] = -1; }
       }
       if (i >= M) continue;
-      { const c = d + saltoL; if (c < D[at(i + 1, j)]) { D[at(i + 1, j)] = c; op[at(i + 1, j)] = -2; } } // letra sin trazo
+      { const c = d + saltoL; if (c < D[at(i + 1, j)]) { D[at(i + 1, j)] = c; op[at(i + 1, j)] = -2; } } // letter without a stroke
       if (j >= N) continue;
       const L = letras[i];
       let ini = P.corte[j];
@@ -152,7 +152,7 @@ export function repartir(P, letras, emis) {
 }
 export const emisGeo = (P) => (ch, k) => costeGeo(ch, P.gr[k]);
 
-/* ---------- red neuronal pequeña (una capa oculta) ---------- */
+/* ---------- small neural network (one hidden layer) ---------- */
 const azar = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export class Red {
   constructor(K, H = 64, sem = 1) {
@@ -196,7 +196,7 @@ export class Red {
         const lote = datos.slice(s, s + LOTE);
         Gd.forEach((g) => g.fill(0));
         for (const d of lote) {
-          // variación: pequeños desplazamientos y apagones
+          // variation: small shifts and dropout
           const dx = ((r() * 3) | 0) - 1, dy = ((r() * 3) | 0) - 1, f = 0.85 + r() * 0.3;
           x.fill(0);
           for (let yy = 0; yy < GY; yy++) { const Y = yy + dy; if (Y < 0 || Y >= GY) continue; for (let xx = 0; xx < GX; xx++) { const Xx = xx + dx; if (Xx >= 0 && Xx < GX) x[Y * GX + Xx] = d.X[d.o + yy * GX + xx] * f; } }
@@ -205,7 +205,7 @@ export class Red {
           for (let j = 0; j < H; j++) { vivos[j] = h[j] > 0 && r() > 0.15 ? 1 : 0; h[j] = vivos[j] ? h[j] / 0.85 : 0; }
           this.salida(h, p);
           dh.fill(0);
-          const sv = 0.06 / K; // suavizado: tolera alguna etiqueta equivocada
+          const sv = 0.06 / K; // smoothing: tolerates the odd wrong label
           for (let k = 0; k < K; k++) p[k] = (p[k] - sv - (k === d.y ? 0.94 : 0)) * d.peso;
           for (let j = 0; j < H; j++) { if (!vivos[j]) continue; const q = j * K, v = h[j]; let e = 0; for (let k = 0; k < K; k++) { Gd[2][q + k] += v * p[k]; e += b[q + k] * p[k]; } dh[j] = e / 0.85; }
           for (let k = 0; k < K; k++) Gd[3][k] += p[k];
@@ -228,12 +228,12 @@ export class Red {
   }
 }
 
-/* aprende de los repartos actuales. lineas: [{P, letras, seg}]. Devuelve { clases, idx, redes } con validación cruzada */
+/* learns from the current assignments. lineas: [{P, letras, seg}]. Returns { clases, idx, redes } with cross-validation */
 export function aprender(lineas, { pliegues = 3, pasadas = 10, min = 4, sem = 1 } = {}) {
   const n = new Map();
   for (const l of lineas) for (const s of l.seg) n.set(s.ch, (n.get(s.ch) || 0) + 1);
-  const clases = [...n].filter(([, c]) => c >= min).map(([c]) => c).sort(), idx = new Map(clases.map((c, i) => [c, i + 1])); // 0 = basura
-  // con pocas fotos hay pocas muestras: se repasan más veces
+  const clases = [...n].filter(([, c]) => c >= min).map(([c]) => c).sort(), idx = new Map(clases.map((c, i) => [c, i + 1])); // 0 = junk
+  // with few photos there are few samples: they are gone over more times
   const total = [...n.values()].reduce((a, b) => a + b, 0);
   pasadas = Math.round(pasadas * Math.max(1, Math.min(3, 4500 / Math.max(1, total))));
   const redes = [];
@@ -246,7 +246,7 @@ export function entrenarPliegue(lineas, idx, n, f, pliegues, pasadas, sem) {
     if (pliegues > 1 && li % pliegues === f) return;
     const buenos = new Set(l.seg.map((s) => s.k));
     for (const s of l.seg) { const y = idx.get(s.ch); if (y) datos.push({ X: l.P.F, o: s.k * NF, y, peso: Math.min(2.5, Math.sqrt(60 / n.get(s.ch))) }); }
-    // basura: grupos que no coinciden con ninguna letra (medias letras, letras pegadas)
+    // junk: groups that don't match any letter (half letters, joined letters)
     const cuantos = l.seg.length;
     for (let q = 0; q < cuantos; q++) { const k = (r() * l.P.gr.length) | 0; if (!buenos.has(k)) datos.push({ X: l.P.F, o: k * NF, y: 0, peso: 0.8 }); }
   });
@@ -262,7 +262,7 @@ export function emisRed(P, probs, K, idx, mezcla = 0.35) {
   };
 }
 
-/* bucle completo: lineas = [{P, letras}] → añade seg, coste y conf (prob. de cada letra según la red que NO la ha visto) */
+/* full loop: lineas = [{P, letras}] → adds seg, coste and conf (prob. of each letter according to the network that has NOT seen it) */
 export function aprenderYRepartir(lineas, { vueltas = 5, avisar = () => {} } = {}) {
   for (const l of lineas) Object.assign(l, repartir(l.P, l.letras, emisGeo(l.P)));
   let mod;
