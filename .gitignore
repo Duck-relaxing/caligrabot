@@ -1,0 +1,22 @@
+# Cosas de cada persona: su letra, sus escaneos, sus claves y su configuración. No se suben nunca.
+*.caligrabot.json
+*.autoscrito.json
+trabajos/
+ajustes-ia.json
+ajustes-ia.json.tmp
+.env*
+.claude/
+
+# Lo que se descarga desde la web, por si se guarda aquí
+*.pdf
+*.gcode
+*.3mf
+*.png
+*.jpg
+*.jpeg
+*.heic
+
+*.log
+node_modules/
+Thumbs.db
+.DS_Store

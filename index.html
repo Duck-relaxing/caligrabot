@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caligrabot · Tu letra, digitalizada</title>
+<meta name="description" content="Caligrabot convierte tu caligrafía en una letra digital: escanea tus apuntes, rellena una plantilla o dibuja en el móvil, escribe tu texto y descarga un PDF, SVG o G-code con el aspecto de tu letra de verdad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="#top">Caligrabot</a>
+    <nav class="links">
+      <a href="#pasos">Cómo funciona</a>
+      <a href="#ventajas">Ventajas</a>
+      <a href="#funciones">Características</a>
+    </nav>
+    <a class="btn small" href="#app">Probar ahora</a>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="top">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <h1>Digitaliza tu escritura en tres simples pasos</h1>
+      <p class="lead">Eligiendo el método que mejor te venga, con o sin impresora.</p>
+      <div class="cta">
+        <a class="btn big yellow" href="#app">Crear mi letra</a>
+        <a class="btn big ghost" href="#pasos">Ver cómo funciona</a>
+      </div>
+      <p class="fine">Se hace en tu propio PC y tu letra no sale a internet, salvo que elijas una IA de fuera para leerla.</p>
+    </div>
+    <figure class="sheet">
+      <canvas id="heroCanvas" width="1000" height="720" aria-label="Página de apuntes escrita a mano generada en directo"></canvas>
+      <figcaption>Generado en directo con la letra de muestra</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band white" id="pasos">
+  <div class="wrap">
+    <h2>Tres pasos y tus apuntes salen con tu letra</h2>
+    <ol class="steps">
+      <li>
+        <span class="num">1</span>
+        <h3>Captura tu letra</h3>
+        <p>Escanea fotos o PDFs de tus apuntes a mano, rellena nuestra plantilla impresa o dibuja tus letras directamente en tu móvil o tablet.</p>
+      </li>
+      <li>
+        <span class="num">2</span>
+        <h3>Escribe tu texto</h3>
+        <p>Introduce el texto que deseas generar y ajusta parámetros como la imperfección, color de boli, interlineado y tipo de papel.</p>
+      </li>
+      <li>
+        <span class="num">3</span>
+        <h3>Descarga tu PDF</h3>
+        <p>Obtén tu documento con el aspecto natural de tu letra.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="band yellow-band" id="ventajas">
+  <div class="wrap benefits">
+    <article>
+      <h2>Apuntes bonitos en segundos</h2>
+      <p>Toma tus apuntes como puedas, en clase o en el portátil. Caligrabot los pasa a limpio con tu letra en segundos, con títulos, colores y recuadros listos para repasar. Dedica tu tiempo a entender el temario, no a copiarlo.</p>
+    </article>
+    <article>
+      <h2>Se ve como tu letra de verdad</h2>
+      <p>No pegamos tus letras sin más: aplicamos pequeñas variaciones de tamaño, ligeros giros y tinta natural para que cada página tenga la calidez de lo escrito a mano. Tus apuntes se sienten tuyos, no impresos.</p>
+    </article>
+    <article>
+      <h2>Accesible para todos</h2>
+      <p>Si tienes dislexia, disgrafía, una lesión en la mano o simplemente te cuesta escribir, Caligrabot te da páginas legibles con tu propia letra sin forzar la muñeca.</p>
+    </article>
+    <article>
+      <h2>Tu letra, para siempre</h2>
+      <p>Escanea tus apuntes, escribe en tu móvil o rellena la plantilla una sola vez. Tu caligrafía quedará guardada en tu cuenta para generar todos los documentos manuscritos que necesites desde cualquier lugar.</p>
+    </article>
+  </div>
+</section>
+
+<section class="band white" id="funciones">
+  <div class="wrap">
+    <h2>Características profesionales</h2>
+    <p class="sub">Todo lo que necesitas para crear documentos manuscritos realistas.</p>
+    <div class="features">
+      <article><h3>Reconocimiento de letras</h3><p>Extrae con precisión cada carácter desde fotos o PDFs de tus apuntes, desde nuestra plantilla oficial o dibujando en tiempo real en tu móvil.</p></article>
+      <article><h3>Nivel de imperfección</h3><p>Añade ruido natural a los trazos para que ninguna letra se vea exactamente igual dos veces.</p></article>
+      <article><h3>Fondos de papel</h3><p>Elige entre papel blanco, rayado, cuadriculado o estilo pergamino antiguo.</p></article>
+      <article><h3>Plotter e impresora 3D</h3><p>Descarga en SVG o G-code y deja que un plotter o una impresora 3D con boli escriba la página con tinta de verdad.</p></article>
+      <article><h3>Soporte multipágina</h3><p>Pega documentos enteros; el generador creará automáticamente todas las páginas necesarias.</p></article>
+      <article><h3>Privacidad por diseño</h3><p>Si eliges no guardar tu letra, esta no persiste tras la sesión. Las fotos de tus apuntes se borran del PC en cuanto termina la lectura.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band ink" id="app">
+  <div class="wrap">
+    <h2>Pruébalo con tu letra</h2>
+    <div class="tabs" role="tablist" aria-label="Pasos">
+      <button role="tab" data-step="1" aria-selected="true">1 · Captura tu letra</button>
+      <button role="tab" data-step="2" aria-selected="false">2 · Escribe tu texto</button>
+      <button role="tab" data-step="3" aria-selected="false">3 · Descarga</button>
+    </div>
+
+    <!-- PASO 1 -->
+    <div class="panel" id="step1">
+      <div class="capture">
+        <div class="methods" role="tablist" aria-label="Método de captura">
+          <button data-m="draw" aria-selected="true">Dibujar en pantalla</button>
+          <button data-m="tpl" aria-selected="false">Plantilla impresa</button>
+          <button data-m="scan" aria-selected="false">Escanear apuntes</button>
+        </div>
+
+        <div class="m" id="m-draw">
+          <p class="hint">Escribe cada carácter con el dedo, un lápiz táctil o el ratón. Apoya la letra en la línea azul. Puedes guardar varias versiones de la misma letra para más naturalidad.</p>
+          <div class="chips" id="setChips">
+            <label><input type="checkbox" value="lower" checked> minúsculas</label>
+            <label><input type="checkbox" value="upper"> MAYÚSCULAS</label>
+            <label><input type="checkbox" value="digits"> números</label>
+            <label><input type="checkbox" value="accents"> tildes</label>
+            <label><input type="checkbox" value="punct"> signos</label>
+          </div>
+          <div class="pad-area">
+            <div class="pad-box">
+              <div class="target">Escribe <b id="padChar">a</b><span id="padCount"></span></div>
+              <canvas id="pad" aria-label="Lienzo para dibujar la letra"></canvas>
+              <div class="padbtns">
+                <button class="btn ghost-dark" id="padUndo">Deshacer</button>
+                <button class="btn ghost-dark" id="padClear">Borrar</button>
+                <button class="btn ghost-dark" id="padSkip">Saltar</button>
+                <button class="btn" id="padSave">Guardar ✓</button>
+              </div>
+            </div>
+            <div class="queue" id="padQueue" aria-label="Caracteres por capturar"></div>
+          </div>
+        </div>
+
+        <div class="m" id="m-tpl" hidden>
+          <ol class="mini-steps">
+            <li>Descarga la plantilla e imprímela en A4 al 100&nbsp;%.</li>
+            <li>Escribe cada carácter en su casilla con boli oscuro.</li>
+            <li>Haz una foto o escanéala y súbela aquí.</li>
+          </ol>
+          <div class="row">
+            <button class="btn" id="tplDown">Descargar plantilla (PDF)</button>
+            <button class="btn ghost-dark" id="tplPng">Plantilla en PNG</button>
+          </div>
+          <label class="drop">
+            <input type="file" id="tplFile" accept="image/*,application/pdf" multiple>
+            <span><b>Sube la plantilla rellena</b><br>Hasta 10 fotos o páginas: cada plantilla añade otra variante de cada letra</span>
+          </label>
+          <p class="msg" id="tplMsg" role="status"></p>
+        </div>
+
+        <div class="m" id="m-scan" hidden>
+          <p class="hint">Sube hasta 10 fotos o páginas de PDF de tus apuntes. La IA que elijas lee lo que pone y tu PC compara todas tus letras entre sí para aprender cómo las haces y las añade solas. Si duda con alguna, te la pregunta. Tarda unos minutos por foto; cuantas más, mejor sale.</p>
+          <p class="msg" id="iaStatus" role="status"></p>
+          <button type="button" class="btn ghost-dark" id="iaElegir" hidden>Elegir la IA que lee mi letra</button>
+          <label class="drop">
+            <input type="file" id="scanFile" accept="image/*,application/pdf" multiple>
+            <span><b>Sube tus apuntes</b><br>Hasta 10 fotos, escaneos o páginas de PDF</span>
+          </label>
+          <p class="msg" id="scanMsg" role="status"></p>
+          <button class="btn ghost-dark" id="jobOtro" hidden></button>
+          <div id="scanJob" class="job" hidden>
+            <progress id="jobBar" max="1" value="0" aria-label="Progreso del escaneo"></progress>
+            <p class="msg" id="jobTxt" role="status"></p>
+            <p class="hint" id="jobAviso"></p>
+            <div class="row"><button class="btn" id="jobRetry" hidden>Reintentar</button><button class="btn ghost-dark" id="jobCancel">Cancelar</button></div>
+          </div>
+          <div id="dudas" class="dudas" hidden></div>
+          <div id="scanWork" hidden>
+            <div id="scanItems" class="scan-items"></div>
+            <div class="row">
+              <button class="btn" id="scanAdd">Añadir a mi letra</button>
+              <span class="msg" id="scanCount"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="myfont">
+        <h3>Tu letra</h3>
+        <p class="stat" id="fontStat"></p>
+        <div class="fontgrid" id="fontGrid"></div>
+        <div class="variants" id="variantRow" hidden></div>
+        <div class="row">
+          <button class="btn" id="revFont" hidden></button>
+          <button class="btn ghost-dark" id="undoFont" disabled>↶ Deshacer</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="remember" checked> <span>Guardar mi letra en este dispositivo</span></label>
+        <p class="fine dark">Si lo desactivas, tu letra solo existe mientras tengas esta página abierta. Para usarla en otro dispositivo, expórtala y ábrela allí.</p>
+        <div class="row">
+          <button class="btn ghost-dark" id="exportFont">Exportar letra</button>
+          <label class="btn ghost-dark file-btn">Importar<input type="file" id="importFont" accept=".json,application/json"></label>
+          <button class="btn ghost-dark danger" id="clearFont">Borrar todo</button>
+        </div>
+        <button class="btn wide" data-go="2">Siguiente: escribe tu texto →</button>
+      </aside>
+    </div>
+
+    <!-- PASO 2 -->
+    <div class="panel" id="step2" hidden>
+      <div class="editor">
+        <div class="docs">
+          <select id="docSel" aria-label="Documento"></select>
+          <button type="button" id="docNew">Nuevo</button>
+          <button type="button" id="docRen">Renombrar</button>
+          <button type="button" id="docDel">Borrar</button>
+          <label class="docs-file">Abrir Word o texto<input type="file" id="docOpen" accept=".docx,.txt,.md,text/plain"></label>
+        </div>
+        <div class="formato" id="formato" role="toolbar" aria-label="Formato"></div>
+        <button type="button" class="btn ghost-dark rs-b" id="abrirMates">∑ Resolver mates y física, o meter apuntes</button>
+        <label class="field">Tu texto
+          <textarea id="text" rows="12" spellcheck="true"></textarea>
+        </label>
+        <p class="msg" id="docMsg" role="status"></p>
+        <details class="help">
+          <summary>Ver los códigos de formato</summary>
+          <ul>
+            <li><code># Título</code> título grande subrayado · <code>## Subtítulo</code></li>
+            <li><code>- elemento</code> lista con viñeta · <code>1. elemento</code> lista numerada · <code>[ ] tarea</code> casilla (<code>[x]</code> marcada)</li>
+            <li><code>x^{2}</code> exponente · <code>H_{2}O</code> subíndice · <code>:c: texto</code> centrado · <code>:d: texto</code> a la derecha</li>
+            <li><code>&gt; texto</code> recuadro (varias líneas seguidas forman un mismo recuadro)</li>
+            <li><code>==texto==</code> subrayador fosforito · <code>**texto**</code> en color de acento</li>
+            <li><code>~~texto~~</code> lo escribe tachado · <code>^^texto^^</code> lo mete encima del renglón, como algo olvidado</li>
+            <li><code>$x^2 + (a+b)/(2)$</code> fórmula bien puesta: fracciones con <code>(a)/(b)</code>, <code>raiz(x)</code>, <code>x_1</code>, <code>pi</code>, <code>&lt;=</code>, <code>int(x^2; x; 0; 3)</code>, <code>sis(x+y=3; x-y=1)</code></li>
+            <li><code>---</code> línea separadora · <code>===</code> salto de página</li>
+          </ul>
+        </details>
+        <div class="controls">
+          <fieldset>
+            <legend>Estilo rápido</legend>
+            <div class="estilos" id="estilos"></div>
+          </fieldset>
+          <label>Imperfección <output id="oImp"></output><input type="range" id="imp" min="0" max="100" value="45"></label>
+          <label>Tamaño de letra <output id="oSize"></output><input type="range" id="size" min="20" max="60" value="32"></label>
+          <label>Interlineado <output id="oLh"></output><input type="range" id="lh" min="130" max="260" value="175"></label>
+          <label>Inclinación <output id="oSlant"></output><input type="range" id="slant" min="-15" max="15" value="0"></label>
+          <fieldset>
+            <legend>Color del boli</legend>
+            <div class="swatches" data-for="color"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Color de títulos y recuadros</legend>
+            <div class="swatches" data-for="titleColor"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Papel</legend>
+            <div class="papers" id="papers">
+              <label><input type="radio" name="paper" value="blanco"> Blanco</label>
+              <label><input type="radio" name="paper" value="rayado" checked> Rayado</label>
+              <label><input type="radio" name="paper" value="cuadriculado"> Cuadriculado</label>
+              <label><input type="radio" name="paper" value="puntos"> Puntos</label>
+              <label><input type="radio" name="paper" value="milimetrado"> Milimetrado</label>
+              <label><input type="radio" name="paper" value="reciclado"> Reciclado</label>
+              <label><input type="radio" name="paper" value="pergamino"> Pergamino</label>
+            </div>
+          </fieldset>
+          <div class="opciones" id="opciones"></div>
+          <div class="xzona">
+            <p class="msg" id="xAviso" hidden></p>
+            <button type="button" class="btn ghost-dark" id="xBoton" aria-expanded="false" aria-controls="experto">Abrir modo experto</button>
+            <div class="experto" id="experto" hidden></div>
+          </div>
+          <div class="row">
+            <button class="btn ghost-dark" id="reseed" title="Mismos ajustes, otro azar">Otra variación</button>
+            <button class="btn" data-go="3">Descargar →</button>
+          </div>
+        </div>
+      </div>
+      <div class="preview-col">
+        <p class="msg" id="missing"></p>
+        <label class="zoom">Zoom <input type="range" id="zoom" min="100" max="260" value="100"></label>
+        <div class="preview" id="preview"></div>
+      </div>
+    </div>
+
+    <!-- PASO 3 -->
+    <div class="panel" id="step3" hidden>
+      <article class="exp p2s">
+        <h3>Escribir con una impresora Bambu Lab <small>beta</small></h3>
+        <p>La impresora sujeta un boli de verdad, un Bic Cristal por ejemplo, y escribe tu hoja. No calienta nada ni gasta filamento.</p>
+        <div class="gc">
+          <label class="field">Impresora <select id="p2Modelo"></select></label>
+          <label class="field">Página <select class="pageSel" id="p2Page"></select></label>
+          <label class="field">Hoja
+            <select id="p2Hoja"><option value="a5">A5 (mejor para empezar)</option><option value="a4">A4</option></select>
+          </label>
+          <label class="field">Colores
+            <select id="p2Color"><option value="">Todo con un boli</option><option value="1">Cambiar de boli en cada color</option></select>
+          </label>
+          <label class="field">Tiempo para poner el boli o girar la hoja
+            <select id="p2Espera"><option value="60">1 minuto</option><option value="120">2 minutos</option><option value="240" selected>4 minutos (recomendado)</option><option value="480">8 minutos</option></select>
+          </label>
+          <label class="field">Velocidad (mm/s) <input type="number" id="p2Vel" min="10" max="100" step="5" value="35"></label>
+          <label class="field">Fuerza del boli (mm) <input type="number" id="p2Fuerza" min="0" max="1" step="0.1" value="0.3"></label>
+        </div>
+        <p id="p2Estado"></p>
+        <details class="help" id="p2MedDet">
+          <summary>Dónde queda el boli en tu soporte</summary>
+          <p>Mide desde la punta de la boquilla hasta la punta del boli, mirando la impresora de frente. Si cambias las medidas, repite el ensayo antes de escribir. Si usas el soporte recomendado y ya vienen puestas, no las cambies.</p>
+          <div class="gc">
+            <label class="field">Hacia los lados (mm) <input type="number" id="p2Dx" min="0" max="80" step="0.5"></label>
+            <label class="field">Lado <select id="p2Lado"><option value="-1">A la izquierda</option><option value="1">A la derecha</option></select></label>
+            <label class="field">Hacia delante o atrás (mm) <input type="number" id="p2Dy" min="0" max="90" step="0.5"></label>
+            <label class="field">Sentido <select id="p2Frente"><option value="-1">Delante</option><option value="1">Detrás</option></select></label>
+            <label class="field">Cuánto baja más que la boquilla (mm) <input type="number" id="p2Z" min="8" max="40" step="0.5"></label>
+          </div>
+          <button class="btn ghost-dark" id="p2MedFab">Volver a las medidas recomendadas</button>
+        </details>
+        <p class="msg" id="p2Info"></p>
+        <div class="row">
+          <button class="btn ghost-dark" id="p2Ensayo">1 · Ensayo sin boli</button>
+          <button class="btn ghost-dark" id="p2Marcas">2 · Marcas de la hoja</button>
+          <button class="btn" id="p2Escribir">3 · Escribir la página</button>
+        </div>
+        <details class="help">
+          <summary>Cómo se hace, paso a paso</summary>
+          <h4>Antes de nada: ajustes de la impresora</h4>
+          <p>Con el boli puesto, <b>la impresora no debe pausarse nunca</b>: al pausar mueve el cabezal por su cuenta y puede calentar la boquilla, con el soporte al lado. Por eso, en su pantalla:</p>
+          <ol>
+            <li>Si tiene puerta, pon la <b>detección de puerta abierta</b> en «notificar» o apágala. Vas a escribir con la puerta abierta.</li>
+            <li><b>Apaga las detecciones</b> que tenga: espagueti, vertedero lleno, boquilla con pegotes, objetos extraños y falta de filamento. El archivo ya pide apagar varias, pero así no dependes de ello. Vuelve a encenderlas para imprimir en 3D.</li>
+            <li>Apaga también la <b>recuperación automática de pérdida de pasos</b> y el aviso de <b>filamento enredado</b>, si aparecen: pueden mover el cabezal solos.</li>
+            <li>Deja <b>encendidos los sonidos</b>: avisa con pitidos.</li>
+            <li>Empieza con la <b>boquilla y la cama frías</b>. Vas a tocarlas para poner el soporte.</li>
+            <li>Usa la velocidad <b>Estándar</b> y no la cambies durante el trabajo.</li>
+            <li>Limpia la punta de la boquilla: con un pegote de plástico, la altura sale mal.</li>
+          </ol>
+          <p><b>Si algo va mal, pulsa Detener, no Pausa.</b> Si va a chocar, apaga la impresora con el interruptor. Al detenerse puede llevar el cabezal a un lado: después quita el boli y el soporte antes de tocar nada más. Prueba qué hace al pulsar Detener durante el ensayo, sin boli. <b>Si se va la luz, no reanudes el trabajo:</b> quita el boli y empieza de nuevo.</p>
+          <h4>El soporte y el boli</h4>
+          <ul id="p2Soporte"></ul>
+          <h4>Solo la primera vez</h4>
+          <ol>
+            <li><b>Ensayo sin boli.</b> Descarga el archivo 1, ábrelo en Bambu Studio e imprímelo <b>sin soporte, sin papel y con la puerta abierta</b>. En Bambu Studio la cama sale vacía: es normal, porque no hay plástico que dibujar. Hace los mismos movimientos que el trabajo real, 10 mm más arriba y con paradas de 10 segundos. Mira que nada se acerque a los bordes. Cuando salga bien, repítelo <b>con el papel pegado</b>.</li>
+            <li><b>Prueba el soporte a mano.</b> Con la impresora apagada y sitio de sobra entre la boquilla y la cama, pon el soporte <b>con el boli</b> y mueve el cabezal despacio hasta los cuatro lados. No debe rozar la puerta, los laterales, el fondo ni la tapa. Practica también a ponerlo y quitarlo: luego tendrás el tiempo contado.</li>
+            <li><b>Marcas de la hoja.</b> Pega cinta de carrocero en la placa donde irán las esquinas de atrás y los lados de la hoja. Con el archivo 2, el boli dibuja encima el sitio exacto del papel.</li>
+          </ol>
+          <h4>Cada vez que escribas</h4>
+          <ol>
+            <li><b>Quita el soporte del cabezal</b> y pega la hoja en sus marcas, bien plana, con cinta en las esquinas.</li>
+            <li>Abre el archivo 3 en Bambu Studio y pulsa Imprimir. <b>Desactiva</b> nivelación, calibración de flujo y timelapse.</li>
+            <li id="p2Pon"></li>
+            <li>Mete una tarjeta (DNI o de banco) debajo del boli, bájalo hasta que la toque, aprieta y <b>saca la tarjeta</b>. <span id="p2Avisa"></span> Si no te ha dado tiempo, pulsa Detener.</li>
+            <li id="p2Gira"></li>
+            <li id="p2Sobra"></li>
+            <li>Al terminar, <b>quita el boli y el soporte</b>.</li>
+          </ol>
+          <p><b>Lo más importante:</b> nunca enciendas otra impresión ni busques el origen con el boli puesto. La impresora bajaría hasta aplastarlo.</p>
+          <p>Si queda claro u oscuro, cambia la fuerza de 0,1 en 0,1. Un bolígrafo suele pedir más que un rotulador. Si solo falla en una esquina, la cama no está del todo plana: sube la fuerza un poco o usa la zona que escribe bien.</p>
+          <p class="fine dark">Función en pruebas, sin relación con Bambu Lab. No te alejes de la impresora mientras escribe.</p>
+        </details>
+      </article>
+      <div class="exports">
+        <article class="exp">
+          <h3>PDF</h3>
+          <p>Todas las páginas en A4, listas para imprimir o compartir.</p>
+          <label class="field">Calidad <select id="pdfK"><option value="2">Imprenta (300 ppp)</option><option value="1">Ligera (150 ppp)</option></select></label>
+          <button class="btn" id="dlPdf">Descargar PDF</button>
+          <button class="btn ghost-dark" id="doPrint">Imprimir ahora</button>
+        </article>
+        <article class="exp">
+          <h3>Imagen PNG</h3>
+          <p>Una página como imagen para subirla o enviarla.</p>
+          <label class="field">Página <select class="pageSel" id="pngPage"></select></label>
+          <button class="btn ghost-dark" id="dlPng">Descargar PNG</button>
+        </article>
+        <article class="exp">
+          <h3>SVG para plotter</h3>
+          <p>Trazos vectoriales de una sola línea, a tamaño A4 real.</p>
+          <label class="field">Página <select class="pageSel" id="svgPage"></select></label>
+          <label class="check"><input type="checkbox" id="svgHl" checked> Incluir subrayador</label>
+          <button class="btn ghost-dark" id="dlSvg">Descargar SVG</button>
+        </article>
+        <article class="exp">
+          <h3>G-code</h3>
+          <p>Para plotters tipo GRBL y otras impresoras 3D con un boli acoplado. Para una Bambu Lab usa su apartado de arriba.</p>
+          <div class="gc">
+            <label class="field">Página <select class="pageSel" id="gcPage"></select></label>
+            <label class="field">Bajar boli con
+              <select id="gcMode"><option value="z">Eje Z</option><option value="servo">Servo (M3 S…)</option></select>
+            </label>
+            <label class="field">Arriba <input type="number" id="gcUp" value="4" step="0.5"></label>
+            <label class="field">Abajo <input type="number" id="gcDown" value="0" step="0.5"></label>
+            <label class="field">Velocidad escritura (mm/min) <input type="number" id="gcFeed" value="2500" step="100"></label>
+            <label class="field">Desplazamiento X / Y (mm) <span class="pair"><input type="number" id="gcOx" value="0"><input type="number" id="gcOy" value="0"></span></label>
+          </div>
+          <p class="fine dark">Prueba primero en el aire (boli levantado) y ajusta la altura de tu máquina.</p>
+          <button class="btn ghost-dark" id="dlGcode">Descargar G-code</button>
+        </article>
+      </div>
+      <p class="msg center" id="expMsg" role="status"></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span class="logo">Caligrabot</span>
+    <span>Tu letra, digitalizada en tu propio PC.</span>
+  </div>
+</footer>
+
+<script src="js/core.js"></script>
+<script src="js/capture.js"></script>
+<script src="js/letra.js"></script>
+<script src="js/ajustes.js"></script>
+<script src="js/formula.js"></script>
+<script src="js/render.js"></script>
+<script src="js/bambu.js"></script>
+<script src="js/propios.js"></script>
+<script src="js/experto.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/mates.js"></script>
+<script src="js/fisica.js"></script>
+<script src="js/resolver.js"></script>
+<script src="js/textos.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
