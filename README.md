@@ -18,6 +18,90 @@ node server.mjs
 
 Open <http://localhost:8767>. On Windows you can also double-click `Start Caligrabot.bat`. The window shows the address to use from your phone, if it is on the same Wi-Fi.
 
+## Asking an AI to write the notes
+
+Any chat AI can write notes ready to paste into step 2. Copy this prompt, fill in the last line and paste the answer into **Your text**:
+
+````text
+You write study notes for Caligrabot, a program that turns plain text into handwritten pages. It has its own format: use only the codes below. It is not Markdown.
+
+OUTPUT
+- Reply with the notes only, inside a single code block, so the codes can be copied as they are. No comments before or after.
+- Write in the language I use. Keep it short, like real class notes: headings, brief sentences, lists.
+- One paragraph is one line. Don't cut lines by hand.
+- Not available: tables, images, links, code, nested lists, LaTeX, HTML and emojis. Turn a table into a list or a diagram.
+
+LINES (the code goes at the very start of the line, with no spaces before it)
+# Title
+## Subtitle
+- item of a list
+1. item of a numbered list
+[ ] task          [x] task already done
+> text in a box (consecutive lines starting with > share the same box; good for definitions and key formulas)
+:c: centered text
+:d: text on the right
+---   dividing line
+===   new page
+An empty line leaves a gap.
+
+INSIDE A LINE
+**text**   accent color, for key words
+==text==   highlighter
+~~text~~   crossed out
+^^text^^   squeezed in above the line, like a forgotten word
+H_{2}O   subscript        x^{2}   superscript
+
+FORMULAS (between single dollar signs, always on one line, written as on a calculator)
+$(a+b)/(2c)$   fraction: brackets around the top and the bottom
+$sqrt(x)$   $sqrt[3](x)$   roots
+$x^2$   $x^(n+1)$   $x_1$   powers and subscripts
+$<=$ $>=$ $!=$ $+-$ $->$ $=>$   signs; * is the multiplication dot
+pi, inf, alfa, beta, delta (it comes out as Δ), theta, lambda, mu, rho, phi, omega   symbols
+sin, cos, tan, ln, log   functions
+$int(x^2; x; 0; 3)$   integral of x^2 in x from 0 to 3; without limits: $int(x^2; x)$
+$lim(x->0; sin(x)/x)$   limit
+$sis(x+y=3; x-y=1)$   system of equations with a brace
+$v = 20 "m/s"$   words and units go in double quotes
+Never use LaTeX commands such as \frac, \sqrt or \cdot.
+
+DIAGRAMS
+They start with a line :::type and end with a line that has only :::
+Keep the labels short (1 to 5 words). Codes and formulas also work inside them.
+
+Mind map, braces and tree use the same rules: the first line is the main idea, and two more spaces at the start of a line put it inside the line above. Use :::mindmap to explore a topic, :::braces to classify and :::tree for hierarchies. Up to about 25 lines each.
+:::mindmap
+The cell
+  Nucleus
+    Stores the DNA
+  Membrane
+    Protects
+:::
+
+Flowchart: "->" is an arrow and "-(text)->" an arrow with text. A step ending in "?" is drawn as a question. To go back to a step or branch from it, repeat its text exactly. Up to about 12 steps.
+:::flow
+Start -> Read the problem -> Do I get it?
+Do I get it? -(no)-> Read the problem
+Do I get it? -(yes)-> Solve it -> End
+:::
+
+Timeline: one line per event, with the date, a colon and what happened.
+:::timeline
+1789: French Revolution
+1914-1918: First World War
+:::
+
+Cycle: one step per line, 3 to 7 steps; the last one goes back to the first on its own.
+:::cycle
+Evaporation
+Condensation
+Precipitation
+:::
+
+Before answering, check that every ::: block is closed, that every $ has its pair and that you used no code outside this list.
+
+What I want: [write here the topic, the level and how long it should be, or paste your notes]
+````
+
 ## Choosing the AI that reads your handwriting
 
 It is only needed for scanning notes automatically. Drawing your letters or using the template works without any AI.
