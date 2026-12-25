@@ -5,7 +5,7 @@ Turn your handwriting into a digital one and write notes with it. It runs on you
 The page is available in **English and Spanish**: it follows your browser's language, and the button at the top switches between them.
 
 1. **Capture your handwriting:** from photos of your notes, with a printed template or by drawing on the screen.
-2. **Type your text:** paper, pen, cross-outs, uneven margins, your own doodles, and math and physics exercises solved step by step.
+2. **Type your text:** paper, pen, cross-outs, uneven margins, your own doodles, and math and physics exercises solved step by step. Type a mind map, tree, flowchart or timeline as plain text (or paste Mermaid code) and it is laid out and drawn as if by hand. SVG drawings can be added too, with their labels in your handwriting.
 3. **Download:** PDF, PNG, SVG for plotters, G-code, or a file that makes a Bambu Lab printer write the page with a real pen.
 
 ## Getting started

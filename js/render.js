@@ -53,6 +53,21 @@
     const L = text.replace(/\r/g, '').split('\n'), B = [];
     for (let i = 0; i < L.length; i++) {
       const l = L[i];
+      // «:::mapa» … «:::» is a diagram and «:::dibujo Name 60%», a drawing. Mermaid's own fences work too
+      const ab = /^\s*(?::::|```)\s*([^:`\s][^:`]*?)\s*$/.exec(l), mer = ab && l.includes('```') && /^mermaid$/i.test(ab[1]), tipo = ab && AS.tipoEsquema && (mer ? 'flujo' : l.includes('`') ? null : AS.tipoEsquema(ab[1]));
+      const db = ab && !tipo && /^(?:dibujo|drawing)\s+(.+?)(?:\s+(\d{1,3})\s*%)?$/i.exec(ab[1]);
+      if (db && !mer) { B.push({ t: 'dib', n: db[1], an: db[2] ? Math.max(10, Math.min(100, +db[2])) : 70 }); continue; }
+      if (tipo) {
+        // if the closing mark is missing, it ends at the first blank line, so the rest of the page isn't lost
+        let f = i + 1;
+        while (f < L.length && !/^\s*(:::|```)/.test(L[f])) f++;
+        const cerrado = f < L.length && /^\s*(:::|```)\s*$/.test(L[f]);
+        if (!cerrado) { f = i + 1; while (f < L.length && !L[f].trim()) f++; while (f < L.length && L[f].trim() && !/^\s*(:::|```)/.test(L[f])) f++; }
+        const lines = L.slice(i + 1, f), que = mer && /^\s*(mindmap|timeline)\s*$/i.exec(lines.find((q) => q.trim()) || '');
+        B.push({ t: 'esq', tipo: que ? (que[1].toLowerCase() === 'mindmap' ? 'mapa' : 'linea') : tipo, lines });
+        i = cerrado ? f : f - 1;
+        continue;
+      }
       if (/^#\s/.test(l)) B.push({ t: 'h1', s: l.slice(2) });
       else if (/^##\s/.test(l)) B.push({ t: 'h2', s: l.slice(3) });
       else if (/^>/.test(l)) {
@@ -526,7 +541,127 @@
     const line = (pg, x0, y0, x1, y1, color, w) =>
       pg.items.push({ t: 'line', pts: wobble(x0, y0, x1, y1, 0.6 + imp * 1.6, rnd), color, w: (w || em * 0.07) * gros });
 
+    /* ---------- diagrams and drawings ---------- */
+    const rS = azar(5), JS = () => rS() * 2 - 1;
+    /* a line made of points, redrawn with a hand's tremble: amp in px */
+    const aMano = (pts, amp) => {
+      const out = [];
+      let dx = 0, dy = 0, vx = 0, vy = 0, sobra = 0;
+      const mueve = () => { vx = vx * 0.7 + JS() * amp * 0.4; vy = vy * 0.7 + JS() * amp * 0.4; dx = dx * 0.86 + vx; dy = dy * 0.86 + vy; };
+      pts.forEach((p, i) => {
+        if (i) {
+          const o = pts[i - 1], l = Math.hypot(p[0] - o[0], p[1] - o[1]), n = Math.max(1, Math.ceil(l / 14));
+          for (let q = 1; q <= n; q++) { if ((sobra += l / n) > 9) { mueve(); sobra = 0; } out.push([o[0] + ((p[0] - o[0]) * q) / n + dx, o[1] + ((p[1] - o[1]) * q) / n + dy]); }
+        } else { mueve(); out.push([p[0] + dx, p[1] + dy]); }
+      });
+      return out;
+    };
+    const esp0 = espacio;
+    /* text → words measured in letter heights */
+    const troceado = new Map();
+    const trocear = (s) => {
+      if (troceado.has(s)) return troceado.get(s);
+      const P = [];
+      let w = [];
+      for (const ch of [...inline(s), { c: ' ' }]) { if (ch.c === ' ' || ch.c === '\t') { if (w.length) P.push(w); w = []; } else w.push(ch); }
+      const R = P.map((q) => {
+        const o = { q, w: 0, a: 0, d: 0 };
+        for (const ch of q) {
+          if (ch.mat) { ch.caja = AS.colocarFormula(ch.mat, 1, advOf, X.idxTam / 100); o.a = Math.max(o.a, ch.caja.a); o.d = Math.max(o.d, ch.caja.d); o.w += ch.caja.w + 0.06; }
+          else o.w += advOf(ch.c) * (ch.idx ? X.idxTam / 100 : 1);
+        }
+        return o;
+      });
+      troceado.set(s, R);
+      return R;
+    };
+    /* writes words with the user's letters: k = letter height in px, gira = angle, cabe = how squeezed */
+    const rotular = (pg, words, x, y, k, col, gira = 0, cabe = 1) => {
+      const C = Math.cos(gira), S = Math.sin(gira), tam = Math.max(0.4, Math.round((k / em) * 5) / 5), base = JS() * imp * k * 0.02 * kB, pend = JS() * imp * 0.008 * kL;
+      const sitio = (u, v) => [x + u * C - v * S, y + u * S + v * C];
+      let u = 0;
+      const letra = (c, u, v, s, cl, pos) => {
+        const L = variants(c, tam);
+        if (!L.length) return;
+        const g = elegir(c, L), R = ajuste(c, pos), z = s * Math.max(0.3, 1 + JS() * (X.aTam / 100) * imp * kT * R.az * 0.8) * R.s, [px, py] = sitio(u + R.izq * s * cabe, v + base + u * pend + JS() * (X.aBase / 100) * imp * s * kB * R.az * 0.8 - R.y * s);
+        pg.items.push({ t: 'g', g, x: px, y: py, s: z, sx: Math.max(0.3, 1 + JS() * (X.aAncho / 100) * imp * kT * R.az) * R.sx * cabe, rot: gira + ((JS() * X.aGir * imp * kG * R.az + R.rot) * Math.PI) / 180, k: slantK + JS() * (X.aInc / 100) * imp * kG * R.az + R.k, color: R.color || cl, a: Math.max(X.presMin / 100, 1 - rS() * (X.presR / 100) * imp * Math.min(1.4, k50(op.presion))) * R.a });
+      };
+      words.forEach((p, i) => {
+        if (i) u += esp0 * k * cabe;
+        const u0 = u;
+        p.q.forEach((ch, j) => {
+          const cl = ch.acc ? set.accent : col, pos = p.q.length === 1 ? 3 : j === 0 ? 0 : j === p.q.length - 1 ? 2 : 1;
+          if (ch.caja) {
+            for (const q of ch.caja.p) { if (q.c) letra(q.c, u + q.x * k * cabe, q.y * k, q.s * k, cl, 3); else pg.items.push({ t: 'line', pts: aMano(q.l.map(([a, b]) => sitio(u + a * k * cabe, b * k)), imp * 0.4), color: cl, w: em * 0.07 * gros }); }
+            u += (ch.caja.w + 0.06) * k * cabe;
+          } else {
+            const m = ch.idx ? X.idxTam / 100 : 1;
+            letra(ch.c, u, ch.idx ? (ch.idx > 0 ? -X.idxSube / 100 : X.idxBaja / 100) * k : 0, k * m, cl, pos);
+            u += advOf(ch.c) * k * m * cabe;
+          }
+        });
+        if (p.q[0].hl && !gira) pg.hl.push({ x0: x + u0 - 0.08 * k, x1: x + u + 0.05 * k, y, h: k, sk: JS() * 2 });
+        if (p.q[0].del) { const [a, b] = sitio(u0, 0), [c] = sitio(u, 0); if (!gira) for (const t of tachon('raya', a, c, b, k, rS, X)) pg.items.push({ t: 'line', pts: t.pts, color: X.tColor || col, w: em * t.w * gros, a: X.tAlfa / 100 }); }
+      });
+    };
+    /* finds room for something of h px: on this sheet if it fits, otherwise on a new one. Returns where it starts */
+    const aire0 = em * 0.75, libre = () => (page.max - 1 - ln) * lh - aire0;
+    const sitioPara = (h) => {
+      if (h > libre() + 1 && ln >= 0) newPage();
+      const y = top + page.dy + lh * (ln + 1) + aire0;
+      ln = Math.min(page.max - 1, ln + Math.max(1, Math.ceil((h + aire0 - em * 0.15) / lh)));
+      return y;
+    };
+    const ANCHO = right - left - em * 0.3, colDe = { tinta: ink, titulo: title, acento: set.accent };
+    let menor = Infinity; // smallest letter used in a diagram
+    const esquema = (tipo, lines, prof = 0) => {
+      const T = { trocear, esp: esp0 }, alto = page.max * lh - aire0;
+      let D = AS.colocarEsquema(tipo, lines, T, ANCHO, alto, em);
+      if (!D) return;
+      // too much for one sheet: it goes in two pieces
+      const dos = D.f < (tipo === 'linea' ? 0.8 : 0.5) && prof < 7 && AS.partirEsquema(tipo, lines);
+      if (dos) { for (const l of dos) esquema(tipo, l, prof + 1); return; }
+      // if with a slightly smaller letter it fits in what is left of this sheet, better than leaving a gap
+      if (ln >= 0 && D.h * D.k > libre() && libre() > alto * 0.2) { const E = AS.colocarEsquema(tipo, lines, T, ANCHO, libre(), em); if (E && E.f > D.f * 0.82) D = E; }
+      menor = Math.min(menor, D.k);
+      const k = D.k, y0 = sitioPara(D.h * k), pg = page, x0 = left + (tipo === 'llaves' || tipo === 'linea' ? em * 0.1 : (right - left - D.w * k) / 2) + JS() * imp * em * 0.2, w = em * 0.07 * gros, amp = (0.5 + imp * 1.5) * Math.min(1, k / 26);
+      for (const t of D.trazos) {
+        const p = t.pts.map(([a, b]) => [x0 + a * k, y0 + b * k]);
+        let pts;
+        if (t.curva) pts = aMano(p, amp * 0.9);
+        else {
+          // straight sides: each corner misses by a little, as without a ruler
+          const o = em * 0.06 * imp, q = t.caja ? [...p, p[0]] : p;
+          pts = [];
+          for (let i = 1; i < q.length; i++) pts.push(...wobble(q[i - 1][0] + (t.caja ? JS() * o : 0), q[i - 1][1] + (t.caja ? JS() * o : 0), q[i][0] + (t.caja ? JS() * o : 0), q[i][1] + (t.caja ? JS() * o : 0), amp * 0.6, rS));
+        }
+        pg.items.push({ t: 'line', pts, color: colDe[t.col], w });
+      }
+      for (const t of D.textos) rotular(pg, t.ws, x0 + t.x * k, y0 + t.y * k, k * t.s, colDe[t.col]);
+    };
+    const dibujo = (b) => {
+      const d = AS.buscarDibujo && AS.buscarDibujo(b.n);
+      if (!d) { paragraph(inline(_t`(Falta el dibujo «${b.n}»)`), { color: ink, al: 'c', frec: 0 }); return; }
+      const alto = page.max * lh - aire0;
+      let k = Math.min((ANCHO * b.an) / 100 / d.w, alto / d.h);
+      if (ln >= 0 && d.h * k > libre() && libre() > d.h * k * 0.8) k = libre() / d.h;
+      const y0 = sitioPara(d.h * k), pg = page, x0 = left + (right - left - d.w * k) / 2, tinta = (c) => (!d.col || (parseInt(c.slice(1, 3), 16) < 48 && parseInt(c.slice(3, 5), 16) < 48 && parseInt(c.slice(5, 7), 16) < 48) ? ink : c);
+      for (const t of d.tr) {
+        const p = [];
+        for (let i = 1; i < t.length; i += 2) p.push([x0 + t[i] * k, y0 + t[i + 1] * k]);
+        const l = p.reduce((a, q, i) => a + (i ? Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0);
+        // small details tremble less, or they would be unrecognisable
+        pg.items.push({ t: 'line', pts: aMano(p, imp * 1.5 * Math.min(1, l / (em * 5))), color: tinta(t[0]), w: em * 0.07 * gros });
+      }
+      if (d.txt) for (const t of d.tx) {
+        const W = trocear(t.t), an = W.reduce((a, q) => a + q.w, 0) + esp0 * Math.max(0, W.length - 1), s = t.s * k, hueco = Math.max(0.1, (t.w ? Math.max(t.w, t.s * 2) : t.s * 0.56 * t.t.length) * k), f = Math.min(1, hueco / (an * s || 1)), e = s * Math.max(0.55, f), c = Math.max(0.6, f / Math.max(0.55, f)), des = -(an * e * c) * (t.al === 'c' ? 0.5 : t.al === 'd' ? 1 : 0);
+        rotular(pg, W, x0 + t.x * k + des * Math.cos(t.r), y0 + t.y * k + des * Math.sin(t.r), e, tinta(t.c), t.r, c);
+      }
+    };
+
     for (const b of parse(text)) {
+      if (b.t === 'esq') { esquema(b.tipo, b.lines); continue; }
+      if (b.t === 'dib') { dibujo(b); continue; }
       if (b.t === 'page') { if (page.items.length) newPage(); continue; }
       if (b.t === 'gap') { skip(); continue; }
       if (b.t === 'hr') {
@@ -632,6 +767,7 @@
     pages.forEach((pg, i) => { pg.n = i; pg.dorso = pages[i % 2 ? i - 1 : i + 1] || pg; });
     pages.missing = [...missing];
     pages.hechas = [...hechas];
+    pages.letraMenor = menor;
     pages.geo = G;
     return pages;
   };

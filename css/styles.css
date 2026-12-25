@@ -379,10 +379,11 @@ input[type=color].sin{opacity:.35}
 .dlg.rs{width:min(1180px,calc(100vw - 24px))}
 .rs-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .rs-tabs button,.rs-t button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
-.rs-tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.rs-tabs button[aria-pressed=true],.rs-t button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .rs-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
 .rs-t{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
 .rs-t button{padding:0 11px}
+.rs .hint,.rs-t button{font-feature-settings:"calt" 0,"liga" 0}
 .rs-t button:hover,.rs-tabs button:not([aria-pressed=true]):hover{border-color:light-dark(#17338a,#8fa6ff)}
 .rs-n{margin:14px 0 0;font-weight:500}
 .rs-o{display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}

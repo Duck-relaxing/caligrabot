@@ -139,8 +139,8 @@
 
   $('#remember').addEventListener('change', (e) => {
     store.set(KEY_R, e.target.checked ? '1' : '0');
-    if (e.target.checked) { persist(); savePrefs(); AS.guardarDocs(); }
-    else { store.del(KEY); store.del(KEY_P); AS.olvidarDocs(); AS.olvidarPerfiles(); }
+    if (e.target.checked) { persist(); savePrefs(); AS.guardarDocs(); AS.guardarDibujos(); }
+    else { store.del(KEY); store.del(KEY_P); AS.olvidarDocs(); AS.olvidarEsquemas(); AS.olvidarPerfiles(); }
   });
   $('#exportFont').addEventListener('click', () => {
     if (!allGlyphs().length) return msg($('#fontStat'), _t('Todavía no hay letras que exportar.'), 'err');
@@ -914,6 +914,8 @@ Factores que influyen: **intensidad de la luz**, temperatura y concentración de
   $$('#papers input').forEach((i) => i.addEventListener('change', update));
   AS.iniciarTextos({ store, prefs, update, msg, puede: () => $('#remember').checked });
   AS.iniciarResolver({ settings, font, store, puede: () => $('#remember').checked, meter: (x) => { AS.meterTexto(x); msg($('#docMsg'), _t('Añadido al final de tu texto. Puedes cambiar lo que quieras.'), 'ok'); } });
+  AS.iniciarEsquemas({ settings, font, store, puede: () => $('#remember').checked, alCambiar: () => { dirty = true; if (step > 1) refresh(true); }, meter: (x) => { AS.meterTexto(x); msg($('#docMsg'), _t('Añadido al final de tu texto. Puedes cambiar lo que quieras.'), 'ok'); } });
+  $('#abrirEsquemas').addEventListener('click', () => AS.abrirEsquemas());
   $('#abrirMates').addEventListener('click', () => AS.abrirResolver());
   AS.iniciarEditor({ font, changed, redibujar: () => { dirty = true; if (step > 1) refresh(true); } });
   {

@@ -223,6 +223,7 @@
         </div>
         <div class="formato" id="formato" role="toolbar" aria-label="Formato"></div>
         <button type="button" class="btn ghost-dark rs-b" id="abrirMates">∑ Resolver mates y física, o meter apuntes</button>
+        <button type="button" class="btn ghost-dark rs-b" id="abrirEsquemas">Hacer un esquema, un mapa mental o meter un dibujo SVG</button>
         <label class="field">Tu texto
           <textarea id="text" rows="12" spellcheck="true"></textarea>
         </label>
@@ -237,6 +238,8 @@
             <li><code>==texto==</code> subrayador fosforito · <code>**texto**</code> en color de acento</li>
             <li><code>~~texto~~</code> lo escribe tachado · <code>^^texto^^</code> lo mete encima del renglón, como algo olvidado</li>
             <li><code>$x^2 + (a+b)/(2)$</code> fórmula bien puesta: fracciones con <code>(a)/(b)</code>, <code>raiz(x)</code>, <code>x_1</code>, <code>pi</code>, <code>&lt;=</code>, <code>int(x^2; x; 0; 3)</code>, <code>sis(x+y=3; x-y=1)</code></li>
+            <li><code>:::mapa</code> y debajo tus ideas, con espacios delante de lo que va dentro, hasta <code>:::</code> hace un mapa mental. También <code>:::llaves</code>, <code>:::árbol</code>, <code>:::flujo</code> (con flechas <code>-&gt;</code>), <code>:::línea de tiempo</code> y <code>:::ciclo</code></li>
+            <li><code>:::dibujo nombre 60%</code> pone un dibujo SVG que hayas metido antes, a ese ancho</li>
             <li><code>---</code> línea separadora · <code>===</code> salto de página</li>
           </ul>
         </details>
@@ -422,6 +425,8 @@
 <script src="js/letra.js"></script>
 <script src="js/ajustes.js"></script>
 <script src="js/formula.js"></script>
+<script src="js/esquemas.js"></script>
+<script src="js/svg.js"></script>
 <script src="js/render.js"></script>
 <script src="js/bambu.js"></script>
 <script src="js/propios.js"></script>
@@ -430,6 +435,7 @@
 <script src="js/mates.js"></script>
 <script src="js/fisica.js"></script>
 <script src="js/resolver.js"></script>
+<script src="js/esquemador.js"></script>
 <script src="js/textos.js"></script>
 <script src="js/ia.js"></script>
 <script src="js/app.js"></script>
